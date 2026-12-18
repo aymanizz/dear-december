@@ -147,15 +147,16 @@ struct GoalRow:View {
     @EnvironmentObject var m:Store
     let g:Goal
     var action=true
+    var date:Date?
     var body:some View {
-        let p=m.status(g)
+        let p=m.status(g,on:date ?? m.now)
         HStack {
             Button { m.open(.detail(g.id)) } label: {
                 HStack {
                     Art(name:g.art)
                     VStack(alignment:.leading,spacing:5) {
                         Text(g.title).bold()
-                        Text(m.caption(g)).font(.footnote)
+                        Text(m.caption(g,on:date ?? m.now)).font(.footnote)
                         if !g.kind.binary { ProgressView(value:min(1,max(0,p.fraction))) }
                         if g.sessions>0 { Text("\(p.sessions) of \(g.sessions) sessions this week").font(.caption) }
                         if let t=g.reminder { Label(t.formatted(date:.omitted,time:.shortened),systemImage:"bell").font(.caption) }
@@ -164,7 +165,7 @@ struct GoalRow:View {
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
             if action && !g.paused(on:m.now) {
-                Button { m.log(g) } label: {
+                Button { m.log(g,on:date ?? m.now) } label: {
                     Image(systemName:g.kind.binary ? (p.done ? "checkmark.circle.fill":"circle") : g.kind == .project ? "checklist":"plus.circle.fill").font(.title2).frame(width:44,height:44)
                 }.buttonStyle(.borderless).accessibilityLabel((g.kind.binary && p.done ? "Undo ":"Log ")+g.title)
             }
@@ -189,7 +190,20 @@ struct LogRow:View {
 }
 struct Today:View {
     @EnvironmentObject var m:Store
-    @State var expanded=false
+    @State private var expanded=false
+    @State private var picked: Date?
+    private var date:Date { min(picked ?? m.now, m.now) }
+    private var isToday:Bool { Calendar.local.isDate(date, inSameDayAs:m.now) }
+    private var logs:[Logged] { m.logs.filter { $0.activity.day == Activity.key(date) } }
+    private var goals:[Goal] {
+        m.goals.filter { !$0.paused(on:m.now) && !$0.upcoming(date) }.sorted { m.rank($0) > m.rank($1) }
+    }
+    private var day:Binding<Date> {
+        Binding(get:{date}, set:{newDate in
+            picked = Calendar.local.isDate(newDate,inSameDayAs:m.now) ? nil : Calendar.local.startOfDay(for:newDate)
+            expanded = false
+        })
+    }
     var letterHint: String {
         if let date = m.journal.sealed {
             return date <= m.now ? "Your letter has arrived." : "Sealed until 31 December"
@@ -197,7 +211,6 @@ struct Today:View {
         return "What do you hope to remember?"
     }
     var body:some View {
-        let goals=m.goals.filter{!$0.paused(on:m.now) && !$0.upcoming(m.now)}.sorted{m.rank($0)>m.rank($1)}
         ScrollView {
             VStack(spacing:15) {
                 HStack {
@@ -205,20 +218,30 @@ struct Today:View {
                     Spacer()
                     Button { m.open(.settings) } label:{Image(systemName:"person.crop.circle").font(.title2).frame(width:44,height:44)}.accessibilityLabel("Preferences")
                 }
-                Image("landscape").resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:20)).overlay(alignment:.topLeading) {
-                    Text((m.journal.name ?? "").isEmpty ? "A little\nprogress.":"Hello,\n"+(m.journal.name ?? "")).font(.system(.title,design:.serif).italic()).foregroundStyle(Color(red:0.1,green:0.24,blue:0.18)).padding()
+                DayBanner(date:date,hour:Calendar.local.component(.hour,from:m.now),name:m.journal.name)
+                Week(date:day)
+                HStack {
+                    Text(isToday ? "Today’s focus":date.formatted(.dateTime.weekday(.wide))+"’s focus").font(.title2.bold())
+                    Spacer()
+                    if isToday { Button("+ New goal"){ m.welcome = true } }
                 }
-                Week()
-                HStack { Text("Today’s focus").font(.title2.bold()); Spacer(); Button("+ New goal"){ m.welcome = true } }
-                if goals.isEmpty { Text("Start a goal or restore one from My goals.") }
-                ForEach(Array(goals.prefix(expanded ? goals.count:4))) { g in GoalRow(g:g).padding().background(.background,in:RoundedRectangle(cornerRadius:16)) }
+                if goals.isEmpty { Text(isToday ? "Start a goal or restore one from My goals." : "No active goals on this date.") }
+                ForEach(Array(goals.prefix(expanded ? goals.count:4))) { g in GoalRow(g:g,date:date).padding().background(.background,in:RoundedRectangle(cornerRadius:16)) }
                 if goals.count>4 { Button(expanded ? "Show less":"Show all \(goals.count)"){expanded.toggle()} }
-                if let first = goals.first, goals.count == 1, !m.logs.contains(where: { $0.activity.day == Activity.key(m.now) }) {
+                if let first = goals.first, goals.count == 1, logs.isEmpty {
                     Text(first.kind.binary ? "Tap the circle to check in. Tap the goal name for details." : first.kind == .project ? "Tap the checklist to complete a step. Tap the goal name for details." : "Tap + to record progress. Tap the goal name for details.")
                         .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
                 }
-                HStack { Text("Logged today").font(.headline);Spacer();Button("History"){m.open(.history(nil))} }
-                ForEach(m.logs.filter{$0.activity.day == Activity.key(m.now)}.prefix(3)) { LogRow(item:$0) }
+                HStack {
+                    Text(isToday ? "Logged today" : "Logged on "+date.formatted(.dateTime.day().month())).font(.headline)
+                    Spacer()
+                    Button("History"){m.open(.history(nil))}
+                }
+                if logs.isEmpty {
+                    Text("No activity yet.").font(.subheadline).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+                } else {
+                    ForEach(logs) { LogRow(item:$0) }
+                }
                 Button { m.tab=4 } label: {
                     HStack {
                         VStack(alignment:.leading,spacing:5) {
@@ -235,18 +258,56 @@ struct Today:View {
 }
 struct Week:View {
     @EnvironmentObject var m:Store
+    @Binding var date:Date
+    private var weekStart:Date { Calendar.local.dateInterval(of:.weekOfYear,for:date)!.start }
+    private var currentWeek:Bool { Calendar.local.isDate(date,equalTo:m.now,toGranularity:.weekOfYear) }
+    private func shift(_ weeks:Int) {
+        guard let d=Calendar.local.date(byAdding:.weekOfYear,value:weeks,to:date) else { return }
+        date=min(d,m.now)
+    }
     var body:some View {
-        let dates=Calendar.local.dateInterval(of:.weekOfYear,for:m.now)!
         let logged=Set(m.logs.map{$0.activity.day})
-        HStack {
-            ForEach(0..<7,id:\.self) { n in
-                let d=Calendar.local.date(byAdding:.day,value:n,to:dates.start)!
-                Button { m.open(.history(d)) } label:{
-                    VStack { Text(d.formatted(.dateTime.weekday(.narrow))); Text(d.formatted(.dateTime.day())).bold()
-                        Circle().fill(logged.contains(Activity.key(d)) ? Color.forest:.clear).frame(width:5,height:5)
-                    }.frame(maxWidth:.infinity).background(Calendar.local.isDateInToday(d) ? Color.forest.opacity(0.15):.clear,in:Capsule())
-                }.disabled(d>m.now).accessibilityLabel(d.formatted(date:.complete,time:.omitted))
+        VStack(spacing:6) {
+            HStack(spacing:4) {
+                DatePicker("View date",selection:$date,in:...m.now,displayedComponents:.date)
+                    .labelsHidden().datePickerStyle(.compact)
+                Spacer()
+                if !Calendar.local.isDate(date,inSameDayAs:m.now) { Button("Today"){date=m.now} }
+                Button { shift(-1) } label:{Image(systemName:"chevron.left").frame(width:44,height:44)}
+                    .accessibilityLabel("Previous week")
+                Button { shift(1) } label:{Image(systemName:"chevron.right").frame(width:44,height:44)}
+                    .accessibilityLabel("Next week").disabled(currentWeek)
+            }
+            HStack(spacing:0) {
+                ForEach(0..<7,id:\.self) { n in
+                    let d=Calendar.local.date(byAdding:.day,value:n,to:weekStart)!
+                    let hit=logged.contains(Activity.key(d))
+                    DayButton(day:d,selected:Calendar.local.isDate(date,inSameDayAs:d),hit:hit) {
+                        date=d
+                    }.disabled(d>m.now)
+                }
             }
         }
+    }
+}
+private struct DayButton:View {
+    let day:Date
+    let selected:Bool
+    let hit:Bool
+    let select:()->Void
+    var body:some View {
+        Button(action:select) {
+            VStack(spacing:3) {
+                Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption)
+                Text(day.formatted(.dateTime.day())).bold()
+                    .frame(minWidth:32,minHeight:32)
+                    .foregroundStyle(selected ? Color.canvas:Color.primary)
+                    .background(selected ? Color.forest:.clear,in:Circle())
+                Circle().fill(hit ? Color.forest:.clear).frame(width:5,height:5)
+            }.frame(maxWidth:.infinity).contentShape(Rectangle())
+        }
+        .accessibilityLabel(day.formatted(date:.complete,time:.omitted))
+        .accessibilityValue(hit ? "Activity recorded":"")
+        .accessibilityAddTraits(selected ? .isSelected:[])
     }
 }
