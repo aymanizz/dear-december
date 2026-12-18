@@ -3,12 +3,10 @@ package app.deardecember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -27,7 +25,7 @@ fun DayBanner(date: LocalDate, hour: Int, name: String? = null) {
     val greeting = Banner(hour, date.dayOfYear, name)
     val night = greeting.period == "night"
     val ink = if (night) Color(0xffFFF5DA) else Color(0xff153C31)
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))) {
+    Box(Modifier.fillMaxWidth()) {
         Image(painterResource(R.drawable.landscape), null,
             Modifier.fillMaxWidth().aspectRatio(380f/210f).align(Alignment.BottomCenter))
         Canvas(Modifier.matchParentSize()) {
