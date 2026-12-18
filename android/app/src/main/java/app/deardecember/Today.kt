@@ -68,11 +68,12 @@ private fun WeekStrip(day: LocalDate, today: LocalDate, entries: Set<LocalDate>,
     val colors = MaterialTheme.colorScheme
     Column {
         Row(wide, verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ calendar = true }, Modifier.weight(1f)) {
+            TextButton({ calendar = true }) {
                 Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(day.format(DateTimeFormatter.ofPattern("d MMM yyyy")))
             }
+            Spacer(Modifier.weight(1f))
             if (day != today) TextButton({ select(today) }) { Text("Today") }
             IconButton({ select(day.minusWeeks(1)) }) {
                 Icon(painterResource(R.drawable.ic_previous), "Previous week")
