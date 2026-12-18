@@ -11,7 +11,12 @@ class Banner(val hour: Int, dayOfYear: Int, name: String?) {
 
     private val personal = name?.trim()?.takeIf { it.isNotEmpty() && it.length <= 14 }
     private val lines = when {
-        personal != null && dayOfYear % 2 == 0 -> "Hello," to personal
+        personal != null && dayOfYear % 2 == 0 -> when (period) {
+            "morning" -> "Morning," to personal
+            "afternoon" -> "Hello," to personal
+            "evening" -> "Evening," to personal
+            else -> "Sleep well," to personal
+        }
         period == "morning" -> if (dayOfYear % 2 == 0) "A fresh" to "start." else "Good" to "morning."
         period == "afternoon" -> if (dayOfYear % 2 == 0) "A little" to "progress." else "One small" to "step."
         period == "evening" -> if (dayOfYear % 2 == 0) "Good" to "evening." else "A quiet" to "moment."
