@@ -256,6 +256,13 @@ struct Today:View {
                 } else {
                     ForEach(logs) { LogRow(item:$0) }
                 }
+                if isToday && m.journal.needsPlan(on:m.now) {
+                    Button { m.welcome=true } label: {
+                        Label("Plan a Goal for "+String(Journal.planningYear(on:m.now)),systemImage:"calendar.badge.plus")
+                            .frame(maxWidth:.infinity,alignment:.leading).padding()
+                            .background(Color.forest.opacity(0.1),in:RoundedRectangle(cornerRadius:16))
+                    }
+                }
                 Button { m.tab=4 } label: {
                     HStack {
                         VStack(alignment:.leading,spacing:5) {

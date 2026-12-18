@@ -149,3 +149,25 @@ extension BridgeTests {
         XCTAssertEqual(journal.archive?.first?.body,"Saved in version one")
     }
 }
+
+extension BridgeTests {
+    func testPlanningNudgeAndOptInNotification() {
+        let december = Journal.december(2027)
+        let november = december.addingTimeInterval(-1)
+        let morning = Calendar.local.date(bySettingHour:9,minute:0,second:0,of:december)!
+        var journal = Journal()
+        XCTAssertFalse(journal.needsPlan(on:november))
+        XCTAssertTrue(journal.needsPlan(on:december))
+        XCTAssertNil(journal.nextPlanningReminder(after:november,shiftedClock:false))
+        journal.planningReminder = true
+        XCTAssertEqual(journal.nextPlanningReminder(after:november,shiftedClock:false),morning)
+        XCTAssertNil(journal.nextPlanningReminder(after:november,shiftedClock:true))
+        journal.goals = [Goal.suggest("Read 12 books",now:december)]
+        XCTAssertFalse(journal.needsPlan(on:december))
+        XCTAssertNil(journal.nextPlanningReminder(after:november,shiftedClock:false))
+        journal.goals[0].archived = true
+        XCTAssertTrue(journal.needsPlan(on:december))
+        let next = journal.nextPlanningReminder(after:morning,shiftedClock:false)
+        XCTAssertEqual(next.map(Activity.key),"2028-12-01")
+    }
+}

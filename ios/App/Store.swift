@@ -131,8 +131,12 @@ struct Logged:Identifiable {
     private var refreshTask:Task<Void,Never>?
     func reconcile(prompt:Bool=false) {
         #if os(iOS)
-        refreshTask?.cancel()
+        let previous = refreshTask
+        previous?.cancel()
         refreshTask = Task {
+            // Let in-flight additions finish before clearing stale requests.
+            await previous?.value
+            guard !Task.isCancelled else { return }
             let center = UNUserNotificationCenter.current()
             var state = await center.notificationSettings().authorizationStatus
             if prompt && state == .notDetermined {
@@ -140,9 +144,20 @@ struct Logged:Identifiable {
                 state = await center.notificationSettings().authorizationStatus
             }
             guard !Task.isCancelled else {return}
-            permissionDenied = state == .denied && goals.contains{$0.reminder != nil}
+            permissionDenied = state == .denied && (journal.planningReminder == true || goals.contains{$0.reminder != nil})
             center.removeAllPendingNotificationRequests()
             guard state == .authorized || state == .provisional else { return }
+            if let fire = journal.nextPlanningReminder(after:now,shiftedClock:offset != 0) {
+                let content = UNMutableNotificationContent()
+                content.title = "Dear December"
+                content.body = "What would you like to work toward next year? Start with one goal."
+                content.sound = .default
+                let match = Calendar.local.dateComponents([.year,.month,.day,.hour,.minute],from:fire)
+                let trigger = UNCalendarNotificationTrigger(dateMatching:match,repeats:false)
+                let request = UNNotificationRequest(identifier:"december-planning",content:content,trigger:trigger)
+                do { try await center.add(request) }
+                catch { if !Task.isCancelled { issue="Couldn’t schedule the December reminder. Try again in Preferences." } }
+            }
             var requests:[(Date,Goal)] = []
             for g in goals where g.archived != true {
                 guard let time = g.reminder else { continue }

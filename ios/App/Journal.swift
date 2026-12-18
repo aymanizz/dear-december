@@ -9,6 +9,16 @@ struct SettingsPanel:View {
                 ForEach(["System","Light","Dark"],id:\.self){Text($0)}
             }
             LandscapePreferences()
+            Section {
+                Toggle("December Planning Reminder",isOn:Binding(
+                    get:{m.journal.planningReminder == true},
+                    set:{enabled in
+                        if m.change({$0.planningReminder=enabled}) { m.reconcile(prompt:enabled) }
+                    }
+                ))
+            } footer: {
+                Text("On December 1 at 9 AM, remind me if I haven’t planned a goal for next year.")
+            }
             DebugClockPanel(store:m)
             Button("Replay Onboarding"){m.route=nil;m.welcome=true}
             if m.permissionDenied { Text("Notifications are off. Allow them in system settings to receive reminders.") }

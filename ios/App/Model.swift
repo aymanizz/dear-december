@@ -147,6 +147,24 @@ struct Journal: Codable {
     var sealed:Date?
     var sealedYear:Int?
     var archive:[ArchivedLetter]?
+    var planningReminder:Bool?
+
+    func needsPlan(on date:Date) -> Bool {
+        let c = Calendar.local
+        guard c.component(.month,from:date) == 12 else { return false }
+        let year = Self.planningYear(on:date)
+        return !goals.contains { goal in
+            guard goal.archived != true, let start = goal.startDate else { return false }
+            return c.component(.year,from:start) == year
+        }
+    }
+    func nextPlanningReminder(after date:Date, shiftedClock:Bool) -> Date? {
+        guard planningReminder == true, !shiftedClock else { return nil }
+        let match = DateComponents(month:12,day:1,hour:9,minute:0)
+        guard let fire = Calendar.local.nextDate(after:date,matching:match,matchingPolicy:.nextTime),
+              needsPlan(on:fire) else { return nil }
+        return fire
+    }
 
     static func planningYear(on date:Date) -> Int {
         let c = Calendar.local
