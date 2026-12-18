@@ -14,6 +14,7 @@
 		9E574068F60C17779A835901 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45A09B197998A40E6A8F036 /* Model.swift */; };
 		A8B18483FB65DFCB903CA2E6 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 921535FA9CC1A741EF0D9265 /* Main.swift */; };
 		B70EC00875D36C7C51D552CE /* Entry.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE466E229E8F1A337404A520 /* Entry.swift */; };
+		D5BFBC0D8B639D047783E995 /* DayBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE5E54EAD97101D72CD4AAC /* DayBanner.swift */; };
 		D68E684CBC678374933AE890 /* Plans.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B86712CE6FB64EC160A1C3 /* Plans.swift */; };
 		EB934EB44BB8EE221DA6A3AE /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 35E492187C7627E06365AA63 /* Images.xcassets */; };
 /* End PBXBuildFile section */
@@ -29,6 +30,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0CE5E54EAD97101D72CD4AAC /* DayBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayBanner.swift; sourceTree = "<group>"; };
 		237947F0986D29397B164013 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		35E492187C7627E06365AA63 /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = "<group>"; };
 		57C6CEE7FF0E57EDD0A199A4 /* BridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeTests.swift; sourceTree = "<group>"; };
@@ -46,6 +48,7 @@
 		3E26FB3675C8CE0C5C9E005F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				0CE5E54EAD97101D72CD4AAC /* DayBanner.swift */,
 				DE466E229E8F1A337404A520 /* Entry.swift */,
 				AEC0EDE0716AFBD20186664E /* Journal.swift */,
 				921535FA9CC1A741EF0D9265 /* Main.swift */,
@@ -193,6 +196,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D5BFBC0D8B639D047783E995 /* DayBanner.swift in Sources */,
 				B70EC00875D36C7C51D552CE /* Entry.swift in Sources */,
 				840550A6AC032BAE7B8556C7 /* Journal.swift in Sources */,
 				A8B18483FB65DFCB903CA2E6 /* Main.swift in Sources */,
@@ -253,6 +257,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Dear December";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -394,6 +400,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Dear December";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
