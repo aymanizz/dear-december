@@ -38,6 +38,21 @@ struct Goal: Codable, Identifiable {
     var initial, rate:Decimal?
     var period:String?
     var reminder, deadline, resume: Date?
+    var startDate: Date?
+    func upcoming(_ day:Date) -> Bool {
+        guard let startDate else {return false}
+        return Activity.key(day) < Activity.key(startDate)
+    }
+    mutating func planFor(_ year:Int,now:Date) {
+        let c = Calendar.local
+        let current = c.component(.year,from:now)
+        guard entries.isEmpty, year == current || year == current + 1,
+              let start = c.date(from:DateComponents(year:year,month:1,day:1)) else {return}
+        startDate = year == current ? nil : start
+        deadline = Calendar.endOfYear(start)
+        rate = nil
+        rateUntil = nil
+    }
     var rateUntil:Date?
     func displayRate(on date:Date) -> String? { (rateUntil ?? Date.distantFuture) > date ? rate?.formatted():nil }
     var archived:Bool?
@@ -70,6 +85,7 @@ struct Goal: Codable, Identifiable {
         return updated.count != entries.count && apply(updated)
     }
     mutating func upsert(_ entry: Activity, now: Date = .now) -> Bool {
+        if let startDate, entry.day < Activity.key(startDate) { return false }
         let updated = GoalEngine.shared.upsert(records: records, entry: entry.record, today: Activity.key(now), habit: kind == .daily)
         guard let accepted = updated.first(where: { $0.id == entry.id.uuidString }),
               accepted.day == entry.day, accepted.note == entry.note,

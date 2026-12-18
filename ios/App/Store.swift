@@ -47,7 +47,14 @@ struct Logged:Identifiable {
         goals.flatMap { g in g.entries.map { Logged(goal:g,activity:$0) } }.sorted { $0.activity.day > $1.activity.day }
     }
     func goal(_ id:UUID?) -> Goal? { goals.first { $0.id == id } }
-    func open(_ destination:Destination) { issue = ""; route = Route(destination:destination) }
+    func open(_ destination:Destination) {
+        if case .log(let goal,_,let date) = destination, goal.upcoming(date) || goal.upcoming(now) {
+            issue = "This goal starts next year."
+            return
+        }
+        issue = ""
+        route = Route(destination:destination)
+    }
     func load() {
         do {
             journal = try repository.load()
@@ -76,12 +83,12 @@ struct Logged:Identifiable {
             else {
                 next.goals.append(g)
                 var p = next.pins ?? []
-                if p.count<3 { p.append(g.id) }
+                if p.count<3 && !g.upcoming(now) { p.append(g.id) }
                 next.pins = p
             }
-            if g.paused(on:now) { next.pins?.removeAll{$0==g.id} }
+            if g.paused(on:now) || g.upcoming(now) { next.pins?.removeAll{$0==g.id} }
         }) else { return }
-        if was == nil { tab = 0; welcome = false }
+        if was == nil { tab = g.upcoming(now) ? 1 : 0; welcome = false }
         undo = deleted.map { Logged(goal:g,activity:$0) }
         route = nil
         if newlyDone && status(g).done && deleted == nil { open(.celebrate(g)) }
@@ -93,7 +100,7 @@ struct Logged:Identifiable {
     }
     func log(_ g:Goal,on date:Date? = nil) {
         let selected = date ?? now
-        guard Activity.key(selected) <= Activity.key(now) else { return }
+        guard !g.upcoming(selected), Activity.key(selected) <= Activity.key(now) else { return }
         var copy = g
         if g.kind.binary {
             let prior = g.entries.first { g.kind == .once || $0.day == Activity.key(selected) }
@@ -123,7 +130,7 @@ struct Logged:Identifiable {
                 let complete = status(g).done
                 if complete && ![.daily,.weekly,.monthly].contains(g.kind) {continue}
                 let hm = Calendar.local.dateComponents([.hour,.minute],from:time)
-                var start = max(now,g.resume ?? Date.distantPast)
+                var start = max(now,g.resume ?? Date.distantPast,(g.startDate ?? Date.distantPast).addingTimeInterval(-1))
                 if complete {
                     let unit:Calendar.Component = g.kind == .monthly ? .month : g.kind == .weekly ? .weekOfYear : .day
                     start = max(start, Calendar.local.dateInterval(of:unit,for:now)!.end.addingTimeInterval(-1))
@@ -158,17 +165,20 @@ extension Store {
     }
     func status(_ g:Goal,on date:Date? = nil) -> PlanProgress {
         let selected = date ?? now
-        let day = Activity.key(selected)
+        let projection = max(g.startDate ?? Date.distantPast,selected)
+        let day = Activity.key(projection)
+        let beforeStart = g.upcoming(selected)
         var total = "0"
-        if let source = goal(g.source), source.kind == .target {
+        if !beforeStart, let source = goal(g.source), source.kind == .target {
             total = Planner.shared.progress(plan:source.spec(on:selected),records:records(source),today:day,sourceTotal:"0").value
         }
-        return Planner.shared.progress(plan:g.spec(on:selected),records:records(g),today:day,sourceTotal:total)
+        return Planner.shared.progress(plan:g.spec(on:projection),records:beforeStart ? [] : records(g),today:day,sourceTotal:total)
     }
     func rank(_ g:Goal) -> Int32 {
         Planner.shared.priority(pinned:pins.contains(g.id),due:g.deadline.map(Activity.key) ?? "",reminder:g.reminder?.formatted(date:.omitted,time:.shortened) ?? "",today:Activity.key(now))
     }
     func caption(_ g:Goal,on date:Date? = nil) -> String {
+        if g.upcoming(date ?? now), let start=g.startDate {return "Starts " + start.formatted(date:.abbreviated,time:.omitted)}
         let p = status(g,on:date)
         switch g.kind {
         case .daily,.once: return p.done ? "Completed" : g.kind.rawValue
@@ -197,5 +207,26 @@ struct DebugClockPanel:View {
         #else
         EmptyView()
         #endif
+    }
+}
+
+struct PlanningYear:View {
+    @Binding var goal:Goal
+    let now:Date
+    var body:some View {
+        if goal.entries.isEmpty {
+            let current = Calendar.local.component(.year,from:now)
+            Picker("Plan for", selection:Binding(
+                get:{Calendar.local.component(.year,from:goal.startDate ?? now)},
+                set:{goal.planFor($0,now:now)}
+            )) {
+                Text(String(current)).tag(current)
+                Text(String(current+1)).tag(current+1)
+            }
+            if goal.upcoming(now), let start=goal.startDate {
+                Text("Starts " + start.formatted(date:.long,time:.omitted) + ". Find it in Goals until then.")
+                    .font(.footnote)
+            }
+        }
     }
 }
