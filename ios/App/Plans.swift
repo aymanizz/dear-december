@@ -6,6 +6,8 @@ struct Plan:View {
     @EnvironmentObject var m:Store
     @State var g:Goal
     @State var err=""
+    var earliest: Date { max(g.startDate ?? m.now,m.now) }
+    var finish: Date { Calendar.endOfYear(earliest) }
     var creating:Bool { m.goal(g.id)==nil }
     var sources:[Goal] { m.goals.filter{$0.id != g.id && $0.kind == .target && $0.parent == nil} }
     var body:some View {
@@ -15,6 +17,7 @@ struct Plan:View {
                 Picker("Track as",selection:Binding(get:{g.kind},set:change)) {
                     ForEach(Kind.allCases,id:\.self){ Text($0.rawValue).tag($0) }
                 }.disabled(!g.entries.isEmpty || m.goals.contains{$0.parent == g.id || $0.source == g.id})
+                PlanningYear(goal:$g,now:m.now)
                 fields
             }
             if g.kind == .target { Text("Suggested pace · "+m.status(g).pace+" "+g.unit+" per "+(g.period ?? "week")).font(.subheadline) }
@@ -62,7 +65,7 @@ struct Plan:View {
     @ViewBuilder var options:some View {
         Picker("Category",selection:Binding(get:{g.cat ?? "Personal"},set:{g.cat=$0})){ForEach(categories,id:\.self){Text($0)}}
         if [.target,.project,.measure,.linked,.once].contains(g.kind) {
-            DatePicker("Finish by",selection:Binding(get:{g.deadline ?? Calendar.endOfYear(.now)},set:{g.deadline=$0}),displayedComponents:.date)
+            DatePicker("Finish by",selection:Binding(get:{min(max(g.deadline ?? finish, earliest), finish)},set:{g.deadline=$0}),in:earliest...finish,displayedComponents:.date)
         }
         if [.daily,.target].contains(g.kind) && !sources.isEmpty {
             Picker(g.kind == .daily ? "Supports":"Contributes to",selection:$g.parent) {
@@ -70,8 +73,8 @@ struct Plan:View {
                 ForEach(sources){Text($0.title).tag(Optional($0.id))}
             }
         }
-        Toggle("Daily reminder",isOn:Binding(get:{g.reminder != nil},set:{g.reminder=$0 ? .now:nil}))
-        if g.reminder != nil { DatePicker("Time",selection:Binding(get:{g.reminder ?? .now},set:{g.reminder=$0}),displayedComponents:.hourAndMinute) }
+        Toggle("Daily reminder",isOn:Binding(get:{g.reminder != nil},set:{g.reminder=$0 ? m.now:nil}))
+        if g.reminder != nil { DatePicker("Time",selection:Binding(get:{g.reminder ?? m.now},set:{g.reminder=$0}),displayedComponents:.hourAndMinute) }
         TextField("Reward",text:Binding(get:{g.reward ?? ""},set:{g.reward=$0}))
     }
     func change(_ kind:Kind) {
@@ -96,9 +99,9 @@ struct Plan:View {
             if m.goals.contains(where:{$0.parent==g.id && $0.kind == .target && $0.unit != g.unit}) {err="Keep the same unit as linked goals.";return}
         }
         if [.once,.target,.measure,.linked,.project].contains(g.kind) {
-            let day=g.deadline ?? Calendar.endOfYear(.now)
+            let day=min(max(g.deadline ?? finish, earliest), finish)
             g.deadline=Calendar.local.dateInterval(of:.day,for:day)!.end.addingTimeInterval(-1)
-            if g.deadline! < .now {err="Select today or a later deadline.";return}
+            if g.deadline! < earliest {err="Select today or a later deadline.";return}
         }
         g.rate=nil
         m.save(g)
@@ -108,7 +111,7 @@ struct Goals:View {
     func goals(in category:String) -> [Goal] {
         m.goals.filter { goal in
             if goal.archived == true {return category == "Archived"}
-            if goal.paused {return category == "Paused"}
+            if goal.paused(on:m.now) {return category == "Paused"}
             return (goal.cat ?? "Personal") == category
         }
     }
@@ -138,7 +141,7 @@ struct Pins:View {
     @State var selected:[UUID]
     var body:some View {
         List {
-            ForEach(m.goals.filter{!$0.paused}) { g in
+            ForEach(m.goals.filter{!$0.paused(on:m.now)}) { g in
                 Toggle(g.title,isOn:Binding(get:{selected.contains(g.id)},set:{on in
                     if on {selected.append(g.id)} else {selected.removeAll{$0==g.id}}
                 })).disabled(selected.count>=3 && !selected.contains(g.id))
@@ -150,7 +153,8 @@ struct Pins:View {
 struct Detail:View {
     @EnvironmentObject var m:Store
     let g:Goal
-    @State var until=Calendar.local.date(byAdding:.day,value:7,to:.now)!
+    @State var selectedResume: Date?
+    var until:Date { selectedResume ?? Calendar.local.date(byAdding:.day,value:7,to:m.now)! }
     var body:some View {
         let p=m.status(g)
         Form {
@@ -166,7 +170,7 @@ struct Detail:View {
                     LabeledContent("This month",value:p.month+" "+g.unit)
                     if g.sessions>0 {Text("\(p.sessions) of \(g.sessions) weekly sessions")}
                     if !p.done {
-                        Text("Aim for "+(g.displayRate ?? p.pace)+" "+g.unit+" per "+(g.period ?? "week"))
+                        Text("Aim for "+(g.displayRate(on:m.now) ?? p.pace)+" "+g.unit+" per "+(g.period ?? "week"))
                         Button("Adjust my plan"){m.open(.pace(g))}
                     }
                 }
@@ -179,16 +183,16 @@ struct Detail:View {
                 }
             } else {
                 Button(g.kind.binary ? (p.done ? "Undo check-in":"Check in"):"Log activity") {m.log(g)}
-                if g.kind == .daily {Button("Add a past activity"){m.open(.log(g,nil,.now))}}
+                if g.kind == .daily {Button("Add a past activity"){m.open(.log(g,nil,m.now))}}
             }
             Section("Activity") {
                 ForEach(m.logs.filter{$0.goal.id==g.id || $0.goal.parent==g.id}){LogRow(item:$0)}
             }
             Section {
-                if g.paused {Button("Resume"){var changed=g; changed.archived=false;changed.resume=nil;m.save(changed)}}
+                if g.paused(on:m.now) {Button("Resume"){var changed=g; changed.archived=false;changed.resume=nil;m.save(changed)}}
                 else {
                     DisclosureGroup("Pause") {
-                        DatePicker("Until",selection:$until,in:Date.now...,displayedComponents:.date)
+                        DatePicker("Until",selection:Binding(get:{until},set:{selectedResume=$0}),in:m.now...,displayedComponents:.date)
                         Button("Pause until selected date") {var changed=g;changed.resume=Calendar.local.startOfDay(for:until);m.save(changed)}
                         Button("Until I’m ready") {var changed=g;changed.resume = .distantFuture;m.save(changed)}
                     }
@@ -199,8 +203,8 @@ struct Detail:View {
     }
     func step(_ s:Milestone,_ done:Bool) {
         var updated=g
-        let event=Activity(id:s.id,day:Activity.key(.now),amount:1,note:s.title)
-        if done ? updated.remove(s.id) : updated.upsert(event) {
+        let event=Activity(id:s.id,day:Activity.key(m.now),amount:1,note:s.title)
+        if done ? updated.remove(s.id) : updated.upsert(event,now:m.now) {
             m.save(updated,activity:true,deleted:g.entries.first{$0.id==s.id})
         }
     }
@@ -213,7 +217,7 @@ struct Pace:View {
         Form {
             Text(m.caption(g))
             Button("Spread evenly · "+p.pace){g.rate=nil;m.save(g)}
-            if !p.catchUp.isEmpty {Button("Four-week catch-up · "+p.catchUp){g.rate=Decimal(string:p.catchUp);g.rateUntil=Calendar.local.date(byAdding:.day,value:28,to:.now);m.save(g)}}
+            if !p.catchUp.isEmpty {Button("Four-week catch-up · "+p.catchUp){g.rate=Decimal(string:p.catchUp);g.rateUntil=Calendar.local.date(byAdding:.day,value:28,to:m.now);m.save(g)}}
             TextField("Custom amount per "+(g.period ?? "week"),value:$g.rate,format:.number).decimalEntry()
             Button("Save custom pace"){g.rateUntil=nil;m.save(g)}.disabled((g.rate ?? 0)<=0)
             Button("Change target or deadline"){m.open(.plan(g))}

@@ -1,6 +1,7 @@
 import SwiftUI
 struct Entry: View {
     let editor: ActivityEditor
+    let now: Date
     let save: (Goal)->Void
     @State private var amount: Decimal?
     @State private var day: Date
@@ -8,11 +9,12 @@ struct Entry: View {
     @State private var confirmRemoval = false
     @State private var invalid = false
 
-    init(editor: ActivityEditor, date:Date, save: @escaping (Goal)->Void) {
+    init(editor: ActivityEditor, date:Date, now:Date, save: @escaping (Goal)->Void) {
         self.editor = editor
+        self.now = now
         self.save = save
         _amount = State(initialValue: editor.existing?.amount)
-        _day = State(initialValue: min(editor.existing?.date ?? date, .now))
+        _day = State(initialValue: min(editor.existing?.date ?? date, now))
         _note = State(initialValue: editor.existing?.note ?? "")
     }
     var body: some View {
@@ -22,7 +24,7 @@ struct Entry: View {
                     if editor.goal.kind.numeric {
                         TextField(editor.goal.unit,value:$amount,format:.number).decimalEntry()
                     }
-                    DatePicker("Date",selection:$day,in:...Date.now,displayedComponents:.date)
+                    DatePicker("Date",selection:$day,in:...now,displayedComponents:.date)
                     TextField("Note (optional)",text:$note)
                 }
                 if editor.goal.kind == .target {
@@ -39,8 +41,8 @@ struct Entry: View {
                 Button(editor.existing == nil ? "Save activity" : "Save changes") {
                     var copy = editor.goal
                     let item = Activity(id: editor.existing?.id ?? UUID(), day: Activity.key(day),
-                                        amount: copy.target == nil ? 1 : amount ?? 0, note: note)
-                    if copy.kind == .once && copy.entries.contains(where: { $0.id != item.id }) { invalid = true; return }; if copy.upsert(item) { save(copy) } else { invalid = true }
+                                        amount: copy.kind.numeric ? (amount ?? 0) : 1, note: note)
+                    if copy.kind == .once && copy.entries.contains(where: { $0.id != item.id }) { invalid = true; return }; if copy.upsert(item, now:now) { save(copy) } else { invalid = true }
                 }.disabled(editor.goal.kind.numeric && (amount ?? 0) <= 0)
                 if let previous = editor.existing {
                     Button("Remove activity", role: .destructive) { confirmRemoval = true }

@@ -14,7 +14,7 @@ struct History:View {
             if items.isEmpty {Text("No activity yet.")}
             ForEach(items){LogRow(item:$0)}
             Section("Add an entry") {
-                ForEach(m.goals.filter{$0.kind != .project}) { g in Button(g.title){m.open(.log(g,nil,date ?? .now))} }
+                ForEach(m.goals.filter{$0.kind != .project}) { g in Button(g.title){m.open(.log(g,nil,date ?? m.now))} }
             }
         }.navigationTitle(date?.formatted(date:.abbreviated,time:.omitted) ?? "History")
     }
@@ -33,7 +33,8 @@ extension Store {
 struct Year:View {
     @EnvironmentObject var m:Store
     @State var mode=0
-    @State var selected=Date.now
+    @State var picked:Date?
+    var selected:Date { min(picked ?? m.now,m.now) }
     var body:some View {
         NavigationStack {
             ScrollView {
@@ -45,7 +46,7 @@ struct Year:View {
                     else if mode==1 {bingo}
                     else {
                         Text("Upcoming deadlines").font(.title2)
-                        let list=m.goals.filter{!$0.paused && $0.deadline != nil && !m.status($0).done}.sorted{$0.deadline! < $1.deadline!}
+                        let list=m.goals.filter{!$0.paused(on:m.now) && $0.deadline != nil && !m.status($0).done}.sorted{$0.deadline! < $1.deadline!}
                         if list.isEmpty {Text("No upcoming deadlines.")}
                         ForEach(list) { g in
                             Text(g.deadline!,style:.date).font(.headline)
@@ -74,7 +75,7 @@ struct Year:View {
                     }.buttonStyle(.plain).disabled(d>m.now)
                 }
             }.accessibilityHidden(true)
-            DatePicker("Choose a date",selection:$selected,in:...Date.now,displayedComponents:.date)
+            DatePicker("Choose a date",selection:Binding(get:{selected},set:{picked=$0}),in:...m.now,displayedComponents:.date)
             Button("Review day"){m.open(.history(selected))}
         }
     }
@@ -138,11 +139,11 @@ struct Insights:View {
                     else {Text("Log activity over two weeks to compare.")}
                     Button("Review activity"){m.open(.history(nil))}
                 }
-                ForEach(m.goals.filter{!$0.paused && $0.kind == .target}) { g in
+                ForEach(m.goals.filter{!$0.paused(on:m.now) && $0.kind == .target}) { g in
                     Section {
                         GoalRow(g:g,action:false)
                         if !m.status(g).done {
-                            Text("Aim for "+(g.displayRate ?? m.status(g).pace)+" "+g.unit+" per "+(g.period ?? "week"))
+                            Text("Aim for "+(g.displayRate(on:m.now) ?? m.status(g).pace)+" "+g.unit+" per "+(g.period ?? "week"))
                             Button("Adjust my plan"){m.open(.pace(g))}
                         }
                     }
@@ -156,7 +157,7 @@ struct Insights:View {
                         ProgressView(value:Double(active)/Double(length))
                     }
                 }
-                Button("Write a monthly reflection"){m.open(.memory(Memory(title:m.now.formatted(.dateTime.month(.wide).year()),text:"")))}
+                Button("Write a monthly reflection"){m.open(.memory(Memory(title:m.now.formatted(.dateTime.month(.wide).year()),text:"",created:m.now)))}
             }.navigationTitle("Insights")
         }
     }

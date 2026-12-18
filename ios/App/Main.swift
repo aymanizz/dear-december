@@ -79,10 +79,10 @@ struct Home: View {
         }
         .onChange(of:phase) {
             if phase == .active {
-                if model.ready { model.now = .now; model.reconcile() } else { model.load() }
+                if model.ready { model.refreshClock(); model.reconcile() } else { model.load() }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for:.NSCalendarDayChanged)) { _ in model.now = .now; model.reconcile() }
+        .onReceive(NotificationCenter.default.publisher(for:.NSCalendarDayChanged)) { _ in model.refreshClock(); model.reconcile() }
     }
     @ViewBuilder func screen(_ d:Destination) -> some View {
         switch d {
@@ -92,7 +92,7 @@ struct Home: View {
         case .detail(let id): if let g=model.goal(id){Detail(g:g)}
         case .pace(let g): Pace(g:g)
         case .log(let g,let existing,let date):
-            Entry(editor:ActivityEditor(goal:g,existing:existing),date:date) { goal in
+            Entry(editor:ActivityEditor(goal:g,existing:existing),date:date,now:model.now) { goal in
                 let deleted = existing.flatMap { old in goal.entries.contains(where:{$0.id == old.id}) ? nil : old }
                 model.save(goal,activity:true,deleted:deleted)
             }
@@ -120,20 +120,20 @@ struct Start:View {
                 TextField("This year, I want to…",text:$wish).padding().background(.background,in:RoundedRectangle(cornerRadius:14))
                 LazyVGrid(columns:[GridItem(.adaptive(minimum:145))]) {
                     ForEach(["Read 12 books","Run 250 miles","Drink more water","Save £3,000"],id:\.self) { s in
-                        Button { m.open(.plan(Goal.suggest(s))) } label: {
-                            HStack { Art(name:Goal.suggest(s).art); Text(s).font(.subheadline); Spacer() }.padding(8).background(.background,in:RoundedRectangle(cornerRadius:12))
+                        Button { m.open(.plan(Goal.suggest(s,now:m.now))) } label: {
+                            HStack { Art(name:Goal.suggest(s,now:m.now).art); Text(s).font(.subheadline); Spacer() }.padding(8).background(.background,in:RoundedRectangle(cornerRadius:12))
                         }.buttonStyle(.plain)
                     }
                 }
                 Button {
                     let name=wish.trimmingCharacters(in:.whitespacesAndNewlines)
                     if name.lowercased().contains("read") && !name.contains(where:{$0.isNumber}) && !name.lowercased().contains("day") { clarify=true }
-                    else { m.open(.plan(Goal.suggest(name))) }
+                    else { m.open(.plan(Goal.suggest(name,now:m.now))) }
                 } label: { Text("Continue").frame(maxWidth:.infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large).disabled(wish.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
                     .confirmationDialog("What should we track?",isPresented:$clarify,titleVisibility:.visible) {
-                        Button("Books finished") { var g=Goal.suggest("Read 12 books");g.title=wish;m.open(.plan(g)) }
-                        Button("Daily reading") { var g=Goal.suggest("Read daily");g.title=wish;g.type = .daily;g.target=nil;m.open(.plan(g)) }
+                        Button("Books finished") { var g=Goal.suggest("Read 12 books",now:m.now);g.title=wish;m.open(.plan(g)) }
+                        Button("Daily reading") { var g=Goal.suggest("Read daily",now:m.now);g.title=wish;g.type = .daily;g.target=nil;m.open(.plan(g)) }
                     }
                 Button(m.journal.started ? "Back to Today" : "Explore first") {
                     if m.change({$0.started=true}) { m.welcome=false;m.tab=0 }
@@ -163,7 +163,7 @@ struct GoalRow:View {
                     Spacer()
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
-            if action && !g.paused {
+            if action && !g.paused(on:m.now) {
                 Button { m.log(g) } label: {
                     Image(systemName:g.kind.binary ? (p.done ? "checkmark.circle.fill":"circle") : g.kind == .project ? "checklist":"plus.circle.fill").font(.title2).frame(width:44,height:44)
                 }.buttonStyle(.borderless).accessibilityLabel((g.kind.binary && p.done ? "Undo ":"Log ")+g.title)
@@ -175,7 +175,7 @@ struct LogRow:View {
     @EnvironmentObject var m:Store
     let item:Logged
     var body:some View {
-        Button { m.open(.log(item.goal,item.activity,.now)) } label: {
+        Button { m.open(.log(item.goal,item.activity,m.now)) } label: {
             HStack {
                 VStack(alignment:.leading) {
                     Text(item.activity.note.isEmpty ? item.goal.title:item.activity.note)
@@ -197,7 +197,7 @@ struct Today:View {
         return "What do you hope to remember?"
     }
     var body:some View {
-        let goals=m.goals.filter{!$0.paused}.sorted{m.rank($0)>m.rank($1)}
+        let goals=m.goals.filter{!$0.paused(on:m.now) && !$0.upcoming(m.now)}.sorted{m.rank($0)>m.rank($1)}
         ScrollView {
             VStack(spacing:15) {
                 HStack {

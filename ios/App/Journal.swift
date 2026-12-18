@@ -8,6 +8,7 @@ struct SettingsPanel:View {
             Picker("Appearance",selection:Binding(get:{m.journal.theme ?? "System"},set:{s in m.change{$0.theme=s}})){
                 ForEach(["System","Light","Dark"],id:\.self){Text($0)}
             }
+            DebugClockPanel(store:m)
             Button("Replay onboarding"){m.route=nil;m.welcome=true}
             if m.permissionDenied { Text("Notifications are off. Allow them in system settings to receive reminders.") }
             Text("Saved on this device. Replaying keeps your goals. Set daily reminders in each goal’s options.")
