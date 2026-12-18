@@ -167,7 +167,7 @@ struct GoalRow:View {
                     Spacer()
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
-            if action && !g.paused(on:m.now) {
+            if action && !g.paused(on:m.now) && !g.upcoming(date ?? m.now) {
                 Button { m.log(g,on:date ?? m.now) } label: {
                     Image(systemName:g.kind.binary ? (p.done ? "checkmark.circle.fill":"circle") : g.kind == .project ? "checklist":"plus.circle.fill").font(.title2).frame(width:44,height:44)
                 }.buttonStyle(.borderless).accessibilityLabel((g.kind.binary && p.done ? "Undo ":"Log ")+g.title)

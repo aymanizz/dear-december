@@ -24,7 +24,7 @@ struct Entry: View {
                     if editor.goal.kind.numeric {
                         TextField(editor.goal.unit,value:$amount,format:.number).decimalEntry()
                     }
-                    DatePicker("Date",selection:$day,in:...now,displayedComponents:.date)
+                    DatePicker("Date",selection:$day,in:min(editor.goal.startDate ?? Date.distantPast,now)...now,displayedComponents:.date)
                     TextField("Note (optional)",text:$note)
                 }
                 if editor.goal.kind == .target {

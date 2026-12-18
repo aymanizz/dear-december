@@ -14,7 +14,7 @@ struct History:View {
             if items.isEmpty {Text("No activity yet.")}
             ForEach(items){LogRow(item:$0)}
             Section("Add an entry") {
-                ForEach(m.goals.filter{$0.kind != .project}) { g in Button(g.title){m.open(.log(g,nil,date ?? m.now))} }
+                ForEach(m.goals.filter{$0.kind != .project && !$0.upcoming(date ?? m.now)}) { g in Button(g.title){m.open(.log(g,nil,date ?? m.now))} }
             }
         }.navigationTitle(date?.formatted(date:.abbreviated,time:.omitted) ?? "History")
     }
@@ -139,7 +139,7 @@ struct Insights:View {
                     else {Text("Log activity over two weeks to compare.")}
                     Button("Review activity"){m.open(.history(nil))}
                 }
-                ForEach(m.goals.filter{!$0.paused(on:m.now) && $0.kind == .target}) { g in
+                ForEach(m.goals.filter{!$0.paused(on:m.now) && !$0.upcoming(m.now) && $0.kind == .target}) { g in
                     Section {
                         GoalRow(g:g,action:false)
                         if !m.status(g).done {

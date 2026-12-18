@@ -176,7 +176,9 @@ struct Detail:View {
                 }
                 ForEach(m.goals.filter{$0.parent==g.id}) { GoalRow(g:$0) }
             }
-            if g.kind == .project {
+            if g.upcoming(m.now) {
+                Text("Check-ins open on the start date.").foregroundStyle(.secondary)
+            } else if g.kind == .project {
                 ForEach(g.steps ?? []) { s in
                     let done=g.entries.contains{$0.id==s.id}
                     Button { step(s,done) } label:{Label(s.title,systemImage:done ? "checkmark.circle.fill":"circle")}
