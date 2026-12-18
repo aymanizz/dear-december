@@ -21,10 +21,10 @@ struct Plan:View {
                 fields
             }
             if g.kind == .target { Text("Suggested pace · "+m.status(g).pace+" "+g.unit+" per "+(g.period ?? "week")).font(.subheadline) }
-            DisclosureGroup("More options") { options }
+            DisclosureGroup("More Options") { options }
             if !err.isEmpty { Text(err).foregroundStyle(.red) }
             Button(creating ? "Start this goal":"Save changes",action:submit)
-        }.navigationTitle(creating ? "Your suggested plan":"Edit goal").inlineTitle()
+        }.navigationTitle(creating ? "Your Suggested Plan":"Edit Goal").inlineTitle()
     }
     @ViewBuilder var fields:some View {
         if g.kind.numeric || [.weekly,.monthly].contains(g.kind) {
@@ -59,7 +59,7 @@ struct Plan:View {
                     if !g.entries.contains(where:{$0.id==step.id}) { Button("Remove"){g.steps?.removeAll{$0.id==step.id}}.buttonStyle(.borderless) }
                 }
             }
-            Button("Add a step"){g.steps=(g.steps ?? [])+[Milestone(title:"")]}
+            Button("Add a Step"){g.steps=(g.steps ?? [])+[Milestone(title:"")]}
         }
     }
     @ViewBuilder var options:some View {
@@ -121,18 +121,18 @@ struct Goals:View {
             List {
                 Section {
                     ForEach(m.pins.compactMap{m.goal($0)}) { GoalRow(g:$0) }
-                    Button("Manage priorities"){m.open(.pins)}
-                } header:{Text("In focus")}
-                Section("All goals") {
+                    Button("Manage Priorities"){m.open(.pins)}
+                } header:{Text("In Focus").textCase(nil)}
+                Section(header: Text("All Goals").textCase(nil)) {
                     ForEach(categories+["Paused","Archived"],id:\.self) { c in
                         let group=goals(in:c)
                         if !group.isEmpty {
                             DisclosureGroup(c+" · "+String(group.count)) { ForEach(group){GoalRow(g:$0,action:false)} }
                         }
                     }
-                    Button("Activity history"){m.open(.history(nil))}
+                    Button("Activity History"){m.open(.history(nil))}
                 }
-            }.navigationTitle("My goals").toolbar {Button("New goal"){m.welcome=true}}
+            }.navigationTitle("My Goals").toolbar {Button("New Goal"){m.welcome=true}}
         }
     }
 }
@@ -147,7 +147,7 @@ struct Pins:View {
                 })).disabled(selected.count>=3 && !selected.contains(g.id))
             }
             Button("Save priorities"){if m.change({$0.pins=selected}){m.route=nil}}
-        }.navigationTitle("Choose up to three")
+        }.navigationTitle("Choose Up to Three")
     }
 }
 struct Detail:View {
@@ -171,7 +171,7 @@ struct Detail:View {
                     if g.sessions>0 {Text("\(p.sessions) of \(g.sessions) weekly sessions")}
                     if !p.done {
                         Text("Aim for "+(g.displayRate(on:m.now) ?? p.pace)+" "+g.unit+" per "+(g.period ?? "week"))
-                        Button("Adjust my plan"){m.open(.pace(g))}
+                        Button("Adjust My Plan"){m.open(.pace(g))}
                     }
                 }
                 ForEach(m.goals.filter{$0.parent==g.id}) { GoalRow(g:$0) }
@@ -184,10 +184,10 @@ struct Detail:View {
                     Button { step(s,done) } label:{Label(s.title,systemImage:done ? "checkmark.circle.fill":"circle")}
                 }
             } else {
-                Button(g.kind.binary ? (p.done ? "Undo check-in":"Check in"):"Log activity") {m.log(g)}
-                if g.kind == .daily {Button("Add a past activity"){m.open(.log(g,nil,m.now))}}
+                Button(g.kind.binary ? (p.done ? "Undo Check-In":"Check In"):"Log Activity") {m.log(g)}
+                if g.kind == .daily {Button("Add a Past Activity"){m.open(.log(g,nil,m.now))}}
             }
-            Section("Activity") {
+            Section(header: Text("Activity").textCase(nil)) {
                 ForEach(m.logs.filter{$0.goal.id==g.id || $0.goal.parent==g.id}){LogRow(item:$0)}
             }
             Section {
@@ -195,7 +195,7 @@ struct Detail:View {
                 else {
                     DisclosureGroup("Pause") {
                         DatePicker("Until",selection:Binding(get:{until},set:{selectedResume=$0}),in:m.now...,displayedComponents:.date)
-                        Button("Pause until selected date") {var changed=g;changed.resume=Calendar.local.startOfDay(for:until);m.save(changed)}
+                        Button("Pause Until Selected Date") {var changed=g;changed.resume=Calendar.local.startOfDay(for:until);m.save(changed)}
                         Button("Until I’m ready") {var changed=g;changed.resume = .distantFuture;m.save(changed)}
                     }
                     Button("Archive"){var changed=g;changed.archived=true;m.save(changed)}
@@ -222,7 +222,7 @@ struct Pace:View {
             if !p.catchUp.isEmpty {Button("Four-week catch-up · "+p.catchUp){g.rate=Decimal(string:p.catchUp);g.rateUntil=Calendar.local.date(byAdding:.day,value:28,to:m.now);m.save(g)}}
             TextField("Custom amount per "+(g.period ?? "week"),value:$g.rate,format:.number).decimalEntry()
             Button("Save custom pace"){g.rateUntil=nil;m.save(g)}.disabled((g.rate ?? 0)<=0)
-            Button("Change target or deadline"){m.open(.plan(g))}
-        }.navigationTitle("Adjust my plan")
+            Button("Change Target or Deadline"){m.open(.plan(g))}
+        }.navigationTitle("Adjust My Plan")
     }
 }

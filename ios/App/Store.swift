@@ -215,11 +215,11 @@ struct DebugClockPanel:View {
     @ObservedObject var store:Store
     var body:some View {
         #if DEBUG
-        Section("Debug clock") {
+        Section(header: Text("Debug Clock").textCase(nil)) {
             DatePicker("App date and time",selection:Binding(
                 get:{store.now},set:{store.setClock($0)}
             ))
-            Button("Reset to device time") {store.setClock(nil)}
+            Button("Reset to Device Time") {store.setClock(nil)}
             Text("Only the app clock changes. Entries saved during testing stay in your journal.")
                 .font(.footnote)
         }

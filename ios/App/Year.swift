@@ -13,7 +13,7 @@ struct History:View {
         List {
             if items.isEmpty {Text("No activity yet.")}
             ForEach(items){LogRow(item:$0)}
-            Section("Add an entry") {
+            Section(header: Text("Add an Entry").textCase(nil)) {
                 ForEach(m.goals.filter{$0.kind != .project && !$0.upcoming(date ?? m.now)}) { g in Button(g.title){m.open(.log(g,nil,date ?? m.now))} }
             }
         }.navigationTitle(date?.formatted(date:.abbreviated,time:.omitted) ?? "History")
@@ -45,7 +45,7 @@ struct Year:View {
                     if mode==0 {pixels}
                     else if mode==1 {bingo}
                     else {
-                        Text("Upcoming deadlines").font(.title2)
+                        Text("Upcoming Deadlines").font(.title2)
                         let list=m.goals.filter{!$0.paused(on:m.now) && $0.deadline != nil && !m.status($0).done}.sorted{$0.deadline! < $1.deadline!}
                         if list.isEmpty {Text("No upcoming deadlines.")}
                         ForEach(list) { g in
@@ -54,7 +54,7 @@ struct Year:View {
                         }
                     }
                 }.padding().frame(maxWidth:600)
-            }.navigationTitle("My year")
+            }.navigationTitle("My Year")
         }
     }
     var pixels:some View {
@@ -76,13 +76,13 @@ struct Year:View {
                 }
             }.accessibilityHidden(true)
             DatePicker("Choose a date",selection:Binding(get:{selected},set:{picked=$0}),in:...m.now,displayedComponents:.date)
-            Button("Review day"){m.open(.history(selected))}
+            Button("Review Day"){m.open(.history(selected))}
         }
     }
     var bingo:some View {
         let lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
         return VStack {
-            Text("Resolution bingo").font(.title2)
+            Text("Resolution Bingo").font(.title2)
             LazyVGrid(columns:Array(repeating:GridItem(.flexible()),count:3)) {
                 ForEach(0..<9,id:\.self) { i in
                     let t=m.tile(i)
@@ -120,7 +120,7 @@ struct TileEditor:View {
                 board[String(index)]=tile
                 if m.change({$0.board=board}) {m.route=nil}
             }.disabled(tile.goal == nil && tile.done && tile.title.isEmpty)
-        }.navigationTitle("Your bingo square")
+        }.navigationTitle("Your Bingo Square")
     }
 }
 struct Insights:View {
@@ -133,22 +133,22 @@ struct Insights:View {
         let old=days.filter{$0>=Activity.key(previous) && $0<Activity.key(current)}.count
         NavigationStack {
             List {
-                Section("Last seven days") {
+                Section(header: Text("Last Seven Days").textCase(nil)) {
                     Text(activeDayCount(count)).font(.title2.bold())
                     if let first=days.min(),first<=Activity.key(previous){Text("Previous seven days · \(activeDayCount(old))")}
                     else {Text("Log activity over two weeks to compare.")}
-                    Button("Review activity"){m.open(.history(nil))}
+                    Button("Review Activity"){m.open(.history(nil))}
                 }
                 ForEach(m.goals.filter{!$0.paused(on:m.now) && !$0.upcoming(m.now) && $0.kind == .target}) { g in
                     Section {
                         GoalRow(g:g,action:false)
                         if !m.status(g).done {
                             Text("Aim for "+(g.displayRate(on:m.now) ?? m.status(g).pace)+" "+g.unit+" per "+(g.period ?? "week"))
-                            Button("Adjust my plan"){m.open(.pace(g))}
+                            Button("Adjust My Plan"){m.open(.pace(g))}
                         }
                     }
                 }
-                Section("Days with activity") {
+                Section(header: Text("Days with Activity").textCase(nil)) {
                     ForEach(0..<6,id:\.self){n in
                         let d=Calendar.local.date(byAdding:.month,value:-n,to:m.now)!
                         let active=days.filter{$0.prefix(7)==Activity.key(d).prefix(7)}.count
@@ -157,7 +157,7 @@ struct Insights:View {
                         ProgressView(value:Double(active)/Double(length))
                     }
                 }
-                Button("Write a monthly reflection"){m.open(.memory(Memory(title:m.now.formatted(.dateTime.month(.wide).year()),text:"",created:m.now)))}
+                Button("Write a Monthly Reflection"){m.open(.memory(Memory(title:m.now.formatted(.dateTime.month(.wide).year()),text:"",created:m.now)))}
             }.navigationTitle("Insights")
         }
     }

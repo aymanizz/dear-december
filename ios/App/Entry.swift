@@ -20,7 +20,7 @@ struct Entry: View {
     var body: some View {
         Group {
             Form {
-                Section(editor.goal.title) {
+                Section(header: Text(editor.goal.title).textCase(nil)) {
                     if editor.goal.kind.numeric {
                         TextField(editor.goal.unit,value:$amount,format:.number).decimalEntry()
                     }
@@ -28,7 +28,7 @@ struct Entry: View {
                     TextField("Note (optional)",text:$note)
                 }
                 if editor.goal.kind == .target {
-                    Section("One entry updates") {
+                    Section(header: Text("One Entry Updates").textCase(nil)) {
                         Label(editor.goal.title,systemImage:"checkmark")
                         Label("Weekly and monthly totals",systemImage:"checkmark")
                         if editor.goal.sessions > 0 { Label("Weekly session count",systemImage:"checkmark") }
@@ -45,7 +45,7 @@ struct Entry: View {
                     if copy.kind == .once && copy.entries.contains(where: { $0.id != item.id }) { invalid = true; return }; if copy.upsert(item, now:now) { save(copy) } else { invalid = true }
                 }.disabled(editor.goal.kind.numeric && (amount ?? 0) <= 0)
                 if let previous = editor.existing {
-                    Button("Remove activity", role: .destructive) { confirmRemoval = true }
+                    Button("Remove Activity", role: .destructive) { confirmRemoval = true }
                         .confirmationDialog("Remove this activity from your progress?", isPresented: $confirmRemoval, titleVisibility: .visible) {
                             Button("Remove", role: .destructive) {
                                 var copy = editor.goal
@@ -54,7 +54,7 @@ struct Entry: View {
                         }
                 }
             }
-            .navigationTitle(editor.existing == nil ? "Log progress" : "Edit activity")
+            .navigationTitle(editor.existing == nil ? "Log Progress" : "Edit Activity")
 
         }
     }

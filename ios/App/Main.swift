@@ -50,7 +50,7 @@ struct Home: View {
                 TabView(selection:$model.tab) {
                     Today().tabItem { Label("Today",systemImage:"house") }.tag(0)
                     Goals().tabItem { Label("Goals",systemImage:"scope") }.tag(1)
-                    Year().tabItem { Label("My year",systemImage:"square.grid.2x2") }.tag(2)
+                    Year().tabItem { Label("My Year",systemImage:"square.grid.2x2") }.tag(2)
                     Insights().tabItem { Label("Insights",systemImage:"chart.bar") }.tag(3)
                     Letters().tabItem { Label("Letter",systemImage:"envelope") }.tag(4)
                 }
@@ -118,7 +118,7 @@ struct Start:View {
             }
         } trailing: {
             VStack(spacing:15) {
-                Text("What would you love to do this year?").font(.largeTitle.bold()).multilineTextAlignment(.center)
+                Text("What Would You Love to Do This Year?").font(.largeTitle.bold()).multilineTextAlignment(.center)
                 Text("Start with one wish. We’ll help you turn it into a plan you can change along the way.").foregroundStyle(.secondary).multilineTextAlignment(.center)
                 TextField("This year, I want to…",text:$wish).padding().background(.background,in:RoundedRectangle(cornerRadius:14))
                 LazyVGrid(columns:[GridItem(.adaptive(minimum:145))]) {
@@ -134,11 +134,11 @@ struct Start:View {
                     else { m.open(.plan(Goal.suggest(name,now:m.now))) }
                 } label: { Text("Continue").frame(maxWidth:.infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large).disabled(wish.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
-                    .confirmationDialog("What should we track?",isPresented:$clarify,titleVisibility:.visible) {
-                        Button("Books finished") { var g=Goal.suggest("Read 12 books",now:m.now);g.title=wish;m.open(.plan(g)) }
-                        Button("Daily reading") { var g=Goal.suggest("Read daily",now:m.now);g.title=wish;g.type = .daily;g.target=nil;m.open(.plan(g)) }
+                    .confirmationDialog("What Should We Track?",isPresented:$clarify,titleVisibility:.visible) {
+                        Button("Books Finished") { var g=Goal.suggest("Read 12 books",now:m.now);g.title=wish;m.open(.plan(g)) }
+                        Button("Daily Reading") { var g=Goal.suggest("Read daily",now:m.now);g.title=wish;g.type = .daily;g.target=nil;m.open(.plan(g)) }
                     }
-                Button(m.journal.started ? "Back to Today" : "Explore first") {
+                Button(m.journal.started ? "Back to Today" : "Explore First") {
                     if m.change({$0.started=true}) { m.welcome=false;m.tab=0 }
                 }
                 Text("Saved on this device").font(.footnote).foregroundStyle(.secondary)
@@ -227,19 +227,19 @@ struct Today:View {
         } trailing: {
             VStack(spacing:15) {
                 HStack {
-                    Text(isToday ? "Today’s focus":date.formatted(.dateTime.weekday(.wide))+"’s focus").font(.title2.bold())
+                    Text(isToday ? "Today’s Focus":date.formatted(.dateTime.weekday(.wide))+"’s Focus").font(.title2.bold())
                     Spacer()
-                    if isToday { Button("+ New goal"){ m.welcome = true } }
+                    if isToday { Button("+ New Goal"){ m.welcome = true } }
                 }
-                if goals.isEmpty { Text(isToday ? "Start a goal or restore one from My goals." : "No active goals on this date.") }
+                if goals.isEmpty { Text(isToday ? "Start a goal or restore one from My Goals." : "No active goals on this date.") }
                 ForEach(Array(goals.prefix(expanded ? goals.count:4))) { g in GoalRow(g:g,date:date).padding().background(.background,in:RoundedRectangle(cornerRadius:16)) }
-                if goals.count>4 { Button(expanded ? "Show less":"Show all \(goals.count)"){expanded.toggle()} }
+                if goals.count>4 { Button(expanded ? "Show Less":"Show All \(goals.count)"){expanded.toggle()} }
                 if let first = goals.first, goals.count == 1, logs.isEmpty {
                     Text(first.kind.binary ? "Tap the circle to check in. Tap the goal name for details." : first.kind == .project ? "Tap the checklist to complete a step. Tap the goal name for details." : "Tap + to record progress. Tap the goal name for details.")
                         .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
                 }
                 HStack {
-                    Text(isToday ? "Logged today" : "Logged on "+date.formatted(.dateTime.day().month())).font(.headline)
+                    Text(isToday ? "Logged Today" : "Logged on "+date.formatted(.dateTime.day().month())).font(.headline)
                     Spacer()
                     Button("History"){m.open(.history(nil))}
                 }
@@ -251,7 +251,7 @@ struct Today:View {
                 Button { m.tab=4 } label: {
                     HStack {
                         VStack(alignment:.leading,spacing:5) {
-                            Text("Your December letter").font(.headline)
+                            Text("Your December Letter").font(.headline)
                             Text(letterHint).font(.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer()
