@@ -6,13 +6,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import app.deardecember.core.*
 import java.time.*
-import java.time.format.DateTimeFormatter
 
 @Composable fun Section(title: String, link: String="", onClick:()->Unit = {}) {
     Row(wide,verticalAlignment=Alignment.CenterVertically){
@@ -62,38 +60,6 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
                 }
             }else TextButton({ui.push("detail:${g.id}")}){Text("View")}
         }
-    }
-}
-@Composable fun Today(ui:ScreenState){
-    val j=ui.journal
-    val today=ui.today
-    var expanded by remember { mutableStateOf(false) }
-    val list=j.goals.filter { it.active(today) && !it.upcoming(today) }.sortedByDescending {
-        Planner.priority(it.id in j.pins, if(it.kind in schedules) "" else it.deadline.toString(), it.reminder, today.toString())
-    }
-    Box(wide){
-        Image(painterResource(R.drawable.landscape),null,wide.aspectRatio(1.85f),contentScale=ContentScale.Crop)
-        Text(if(j.name.isBlank()) "A fresh start." else "Hello,\n${j.name}",Modifier.padding(14.dp),
-            color=androidx.compose.ui.graphics.Color(0xff193927),fontFamily=FontFamily.Serif,fontSize=26.sp)
-    }
-    Text(today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")))
-    Row(wide,horizontalArrangement=Arrangement.SpaceEvenly) {
-        for(i in 1..7) {
-            val date=today.plusDays((i-today.dayOfWeek.value).toLong())
-            TextButton({ui.push("date:$date")},Modifier.weight(1f),enabled=date<=today,contentPadding=PaddingValues(0.dp)){
-                Text(date.dayOfMonth.toString(),fontWeight=if(date==today) FontWeight.Bold else FontWeight.Normal)
-            }
-        }
-    }
-    Section("Today’s focus","+ Add goal"){ui.push("start")}
-    if(list.isEmpty())Text("Your first goal can be as simple as a glass of water.")
-    list.take(if(expanded) list.size else 4).forEach { GoalRow(ui,it,true) }
-    if(list.size>4)TextButton({expanded=!expanded}){Text(if(expanded)"Show less" else "Show ${list.size-4} more")}
-    Section("Logged today","History"){ui.push("history")}
-    Activities(ui,j.goals,today,3)
-    OutlinedButton({ui.home(4)},wide){
-        Image(painterResource(R.drawable.envelope),null,Modifier.size(34.dp))
-        Text("  Your December letter →")
     }
 }
 @Composable fun Goals(ui:ScreenState){
