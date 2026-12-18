@@ -176,11 +176,10 @@ import java.time.format.DateTimeFormatter
 }
 @Composable fun Profile(ui:ScreenState){
     val j=ui.journal
-    var name by remember { mutableStateOf(j.name) }
-    var theme by remember { mutableStateOf(j.theme) }
-    Field("First name",name){name=it.take(24)}
-    Pick("Appearance",theme,listOf("System","Light","Dark").associateWith{it}){theme=it}
-    Button({ui.store.save(j.copy(name=name.trim(),theme=theme)){ui.back()}},wide){Text("Save preferences")}
+    Field("First name", j.name) { ui.store.preferences(name = it) }
+    Pick("Appearance", j.theme, listOf("System","Light","Dark").associateWith { it }) {
+        ui.store.preferences(theme = it)
+    }
     DebugClockPanel(ui)
     TextButton({ui.push("start")}){Text("Replay onboarding")}
     Text("Saved on this device. Reminders follow your local time and may be delayed by Android.")

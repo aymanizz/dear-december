@@ -6,6 +6,8 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.*
 import java.time.LocalDate
 
@@ -80,18 +82,50 @@ class LocalStore(app: Application) : AndroidViewModel(app) {
             .onFailure { error = "Your journal is safe. Check reminder settings." }
     }
 
+    private val writes = Mutex()
+
+    private suspend fun write(journal: Journal) = withContext(Dispatchers.IO) {
+        val bytes = journal.encode()
+        val stream = file.startWrite()
+        try {
+            stream.write(bytes)
+            file.finishWrite(stream)
+        } catch (e: Exception) {
+            file.failWrite(stream)
+            throw e
+        }
+    }
+
+    // Apply preferences immediately. Queued edits read the latest journal after
+    // taking the lock, so typing cannot overwrite a recently saved activity.
+    private var preferenceRevision = 0L
+    fun preferences(name: String? = null, theme: String? = null) {
+        val current = data ?: return
+        data = current.copy(name = name?.take(24) ?: current.name, theme = theme ?: current.theme)
+        val revision = ++preferenceRevision
+        error = ""
+        viewModelScope.launch {
+            writes.withLock {
+                if (revision != preferenceRevision) return@withLock
+                try {
+                    write(data ?: return@withLock)
+                } catch (e: java.io.IOException) {
+                    error = "Could not save preferences. Check storage and try again."
+                }
+            }
+        }
+    }
+
     fun save(next: Journal, after: () -> Unit = {}) {
         if (busy || data == null) return
         busy = true
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    val bytes = next.encode()
-                    val stream = file.startWrite()
-                    try { stream.write(bytes); file.finishWrite(stream) }
-                    catch (e: Exception) { file.failWrite(stream); throw e }
+                writes.withLock {
+                    fun withPreferences() = data?.let { next.copy(name = it.name, theme = it.theme) } ?: next
+                    write(withPreferences())
+                    data = withPreferences()
                 }
-                data = next
                 reconcile(next)
                 after()
             } catch (e: Exception) { error = "Could not save. Check storage and try again." }
