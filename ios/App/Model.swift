@@ -27,6 +27,7 @@ struct Goal: Codable, Identifiable {
     var id = UUID()
     var title: String
     var art: String
+    var displayIcon: GoalIcon { GoalIcons.shared.resolve(key:art,title:title) }
     var target: Decimal?
     var unit: String
     var sessions = 0

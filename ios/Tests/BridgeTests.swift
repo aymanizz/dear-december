@@ -5,6 +5,15 @@ import DearCore
 final class BridgeTests: XCTestCase {
     private var now: Date { Activity(day: "2027-04-15", amount: 1).date! }
 
+    func testIconSurvivesRenameAndJournalReload() throws {
+        var goal = Goal.suggest("Read 12 books")
+        goal.art = "camera"
+        goal.title = "Run 250 miles"
+        let data = try JSONEncoder().encode(Journal(started:true,goals:[goal]))
+        let restored = try JSONDecoder().decode(Journal.self,from:data)
+        XCTAssertEqual(restored.goals.first?.displayIcon.key, "camera")
+    }
+
     func testWeeklyCorrectionsAndRelaunch() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

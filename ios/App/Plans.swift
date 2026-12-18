@@ -12,7 +12,15 @@ struct Plan:View {
     var body:some View {
         Form {
             Section {
-                HStack { Art(name:g.art); TextField("Your goal",text:$g.title,axis:.vertical).font(.headline) }
+                TextField("Your goal",text:$g.title,axis:.vertical).font(.headline)
+                NavigationLink {
+                    GoalIconPicker(goal:$g)
+                } label: {
+                    LabeledContent("Goal Icon") {
+                        let icon = g.displayIcon
+                        HStack { Art(name:icon.key); Text(icon.label) }
+                    }
+                }
                 Picker("Track as",selection:Binding(get:{g.kind},set:change)) {
                     ForEach(Kind.allCases,id:\.self){ Text($0.rawValue).tag($0) }
                 }.disabled(!g.entries.isEmpty || m.goals.contains{$0.parent == g.id || $0.source == g.id})
@@ -256,5 +264,59 @@ struct Pace:View {
             }
             m.save(g)
         }
+    }
+}
+
+private struct GoalIconPicker: View {
+    @Binding var goal: Goal
+    @Environment(\.dismiss) private var dismiss
+    @ScaledMetric(relativeTo:.caption) private var cellWidth: CGFloat = 74
+
+    private func choose(_ icon: GoalIcon) {
+        goal.art = icon.key
+        dismiss()
+    }
+
+    var body: some View {
+        let suggested = GoalIcons.shared.resolve(key:nil, title:goal.title)
+        let current = goal.displayIcon.key
+        ScrollView {
+            VStack(alignment:.leading, spacing:20) {
+                Button { choose(suggested) } label: {
+                    HStack {
+                        Art(name:suggested.key)
+                        Text("Use Suggested Icon")
+                        Spacer()
+                        Image(systemName:"arrow.counterclockwise")
+                    }.padding(.horizontal,12).frame(minHeight:52)
+                }
+                .accessibilityValue(suggested.label)
+                LazyVGrid(columns:[GridItem(.adaptive(minimum:cellWidth), spacing:8)], spacing:12) {
+                    ForEach(GoalIcons.shared.choices, id:\.key) { icon in
+                        let selected = icon.key == current
+                        Button { choose(icon) } label: {
+                            VStack(spacing:8) {
+                                Image(icon.key).resizable().scaledToFit().frame(width:40,height:40)
+                                Text(icon.label).font(.caption).foregroundStyle(.primary)
+                            }
+                            .frame(maxWidth:.infinity, minHeight:84)
+                            .background(.tint.opacity(selected ? 0.12 : 0), in:RoundedRectangle(cornerRadius:14))
+                            .overlay {
+                                RoundedRectangle(cornerRadius:14).stroke(.tint, lineWidth:selected ? 2 : 0)
+                            }
+                            .overlay(alignment:.topTrailing) {
+                                if selected { Image(systemName:"checkmark.circle.fill").foregroundStyle(.tint).padding(3) }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(icon.label)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+            }.padding()
+        }
+        .navigationTitle("Goal Icon")
+        .inlineTitle()
     }
 }

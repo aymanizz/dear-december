@@ -156,7 +156,7 @@ struct GoalRow:View {
         HStack {
             Button { m.open(.detail(g.id)) } label: {
                 HStack {
-                    Art(name:g.art)
+                    Art(name:g.displayIcon.key)
                     VStack(alignment:.leading,spacing:5) {
                         Text(g.title).bold()
                         Text(m.caption(g,on:date ?? m.now)).font(.footnote)
