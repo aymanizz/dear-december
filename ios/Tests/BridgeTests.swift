@@ -6,6 +6,38 @@ import DearCore
 @testable import DearDecember
 
 final class BridgeTests: XCTestCase {
+    func testDecemberDefaultsAreReversible() throws {
+        let november = try XCTUnwrap(Activity(day:"2026-11-30",amount:1).date)
+        let december = try XCTUnwrap(Activity(day:"2026-12-01",amount:1).date)
+        for wish in ["Drink water","Exercise three times a week","Read 12 books","Build a portfolio"] {
+            let existing = Goal.suggest(wish,now:november)
+            var future = Goal.suggest(wish,now:december)
+            XCTAssertNil(existing.startDate)
+            XCTAssertEqual(Activity.key(try XCTUnwrap(future.startDate)), "2027-01-01")
+            XCTAssertEqual(future.spec(on:december).end,"2027-12-31")
+            future.planFor(2026,now:december)
+            XCTAssertNil(future.startDate)
+            XCTAssertEqual(future.spec(on:december).end,existing.spec(on:december).end)
+        }
+    }
+
+    func testFocusPreservesPriorityAndReordersOnUndo() {
+        var pinned = Goal.suggest("Run 250 miles",now:now)
+        let pending = Goal.suggest("Walk daily",now:now)
+        let completed = Goal.suggest("Read 12 books",now:now)
+        let event = Activity(day:Activity.key(now),amount:4)
+        func order(_ day:String) -> [UUID] {
+            Goal.pendingFirst([pinned,pending,completed]) { goal in
+                goal.id == completed.id || goal.entries.contains { $0.day == day }
+            }.map { $0.id }
+        }
+        XCTAssertTrue(pinned.upsert(event,now:now))
+        XCTAssertEqual(order(event.day),[pending.id,pinned.id,completed.id])
+        XCTAssertEqual(order("2027-04-14"),[pinned.id,pending.id,completed.id])
+        XCTAssertTrue(pinned.remove(event.id))
+        XCTAssertEqual(order(event.day),[pinned.id,pending.id,completed.id])
+    }
+
     func testLandscapeChoiceAndVisibilitySurviveReload() throws {
         let legacy = try JSONDecoder().decode(Journal.self, from: Data(#"{"version":1,"started":true,"goals":[]}"#.utf8))
         XCTAssertEqual(Landscapes.shared.resolve(key: legacy.landscape).key, "coastal_escape")
@@ -41,7 +73,7 @@ final class BridgeTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let repo = Repository(file: folder.appending(path: "local.json"))
-        var run = Goal.suggest("Run 250 miles")
+        var run = Goal.suggest("Run 250 miles",now:now)
         XCTAssertEqual(run.target, 250)
         var event = Activity(day: "2027-04-15", amount: 4)
         XCTAssertTrue(run.upsert(event, now: now))
@@ -108,7 +140,6 @@ final class BridgeTests: XCTestCase {
         let december = try XCTUnwrap(Activity(day:"2026-12-31", amount:1).date)
         let january = try XCTUnwrap(Activity(day:"2027-01-01", amount:1).date)
         var goal = Goal.suggest("Run 250 miles",now:december)
-        goal.planFor(2027,now:december)
         XCTAssertTrue(goal.upcoming(december))
         XCTAssertEqual(goal.spec(on:december).end,"2027-12-31")
         XCTAssertFalse(goal.upcoming(january))

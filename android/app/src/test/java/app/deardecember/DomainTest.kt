@@ -5,6 +5,32 @@ import org.junit.Assert.*
 import java.time.LocalDate
 
 class DomainTest {
+    @Test fun decemberDefaultsAreReversible() {
+        val december = LocalDate.of(2026,12,1)
+        val november = december.minusDays(1)
+        for (wish in listOf("Drink water", "Exercise three times a week", "Read 12 books", "Build a portfolio")) {
+            val existing = draft(wish,november)
+            val future = draft(wish,december)
+            assertEquals(november, existing.created)
+            assertEquals(LocalDate.of(2027,1,1),future.created)
+            assertEquals(LocalDate.of(2027,12,31),future.deadline)
+            assertEquals(existing.deadline,future.planFor(2026,december).deadline)
+            assertEquals(listOf(existing),Journal(goals=listOf(future,existing)).focus(december,december))
+        }
+    }
+
+    @Test fun focusReordersLoggedAndCompletedGoalsAndRestoresPinAfterUndo() {
+        val partial = draft("Run 250 miles",day).record(Entry(day,4.toBigDecimal()),day)
+        val complete = draft("Read 12 books",day).record(Entry(day.minusDays(1),12.toBigDecimal()),day)
+        val habit = draft("Drink more water",day)
+        val walk = draft("Walk daily",day)
+        val journal = Journal(goals=listOf(complete,habit,walk,partial),pins=listOf(partial.id,walk.id))
+        assertEquals(listOf(walk,habit,partial,complete),journal.focus(day,day))
+        val undone = partial.remove(partial.entries.single().id)
+        assertEquals(listOf(walk,undone,habit,complete),journal.replace(undone).focus(day,day))
+        assertEquals(listOf(walk,partial,habit,complete),journal.focus(day.minusDays(1),day))
+    }
+
     private val day = LocalDate.of(2027,4,15)
     @Test fun running() {
         val entry = Entry(day, 4.toBigDecimal())
@@ -36,7 +62,7 @@ class DomainTest {
     @Test fun plannedStart() {
         val december = LocalDate.of(2026,12,31)
         val january = december.plusDays(1)
-        val future = draft("Run 250 miles",december).planFor(2027,december)
+        val future = draft("Run 250 miles",december)
         assertTrue(future.upcoming(december))
         assertFalse(future.upcoming(january))
         assertEquals(LocalDate.of(2027,12,31),future.deadline)
