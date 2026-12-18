@@ -1,6 +1,5 @@
 package app.deardecember
 
-import android.app.TimePickerDialog
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import androidx.compose.material3.*
@@ -31,8 +30,6 @@ internal fun appNow(context: Context): ZonedDateTime {
     DateButton("Date",selected.toLocalDate(), LocalDate.of(1900,1,1),LocalDate.of(2199,12,31)) {
         use(it.atTime(selected.toLocalTime()))
     }
-    OutlinedButton({
-        TimePickerDialog(context,{ _,h,m -> use(ui.today.atTime(h,m)) },selected.hour,selected.minute,true).show()
-    }) { Text("Time · ${selected.toLocalTime().withSecond(0).withNano(0)}") }
+    TimeButton("Time", selected.toLocalTime()) { use(ui.today.atTime(it)) }
     TextButton({ use(null) }) { Text("Reset to device time") }
 }

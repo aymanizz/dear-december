@@ -59,3 +59,25 @@ fun DateButton(
     }
     if (show) CalendarPicker(current, min, max, {show = false}, set)
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimeButton(title: String, initial: java.time.LocalTime?, save: (java.time.LocalTime) -> Unit) {
+    var show by rememberSaveable { mutableStateOf(false) }
+    val clock24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+    val format = DateTimeFormatter.ofPattern(if (clock24) "HH:mm" else "h:mm a")
+    OutlinedButton({ show = true }, Modifier.fillMaxWidth()) {
+        Text("$title · ${initial?.format(format) ?: "Off"}")
+    }
+    if (show) {
+        val state = rememberTimePickerState(initial?.hour ?: 9, initial?.minute ?: 0, clock24)
+        AlertDialog(onDismissRequest = { show = false }, title = { Text(title) }, text = {
+            TimeInput(state)
+        }, confirmButton = {
+            TextButton({
+                show = false
+                save(java.time.LocalTime.of(state.hour, state.minute))
+            }) { Text("OK") }
+        }, dismissButton = { TextButton({ show = false }) { Text("Cancel") } })
+    }
+}

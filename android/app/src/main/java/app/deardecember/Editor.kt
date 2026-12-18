@@ -1,6 +1,5 @@
 package app.deardecember
 
-import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import java.time.*
 import java.math.BigDecimal
@@ -90,7 +88,6 @@ val wide = Modifier.fillMaxWidth()
     var steps by remember(original) { mutableStateOf(original.steps.joinToString("\n")) }
     var options by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (!it) message = "Notifications are disabled. You can allow reminders in system settings."
     }
@@ -138,13 +135,10 @@ val wide = Modifier.fillMaxWidth()
         if ((g.habit || g.kind=="target") && sources.isNotEmpty() && journal.goals.none { it.parent==g.id }) {
             Pick(if (g.habit) "Supports" else "Also count towards",g.parent,mapOf("" to "Standalone")+sources){ g=g.copy(parent=it) }
         }
-        OutlinedButton({
-            val at = g.reminder.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it) } ?: LocalTime.of(9,0)
-            TimePickerDialog(context, { _,hour,minute ->
-                g=g.copy(reminder=LocalTime.of(hour,minute).toString())
-                if (Build.VERSION.SDK_INT >= 33) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            },at.hour,at.minute,true).show()
-        },wide){ Text("Daily reminder · ${g.reminder.ifBlank { "Off" }}") }
+        TimeButton("Daily reminder", g.reminder.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it) }) {
+            g = g.copy(reminder=it.toString())
+            if (Build.VERSION.SDK_INT >= 33) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
         if (g.reminder.isNotBlank()) TextButton({ g=g.copy(reminder="") }) { Text("Turn off reminder") }
         Field("Reward (optional)",g.reward){ g=g.copy(reward=it) }
     }
