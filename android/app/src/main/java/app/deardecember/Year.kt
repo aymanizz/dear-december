@@ -17,7 +17,6 @@ import java.time.format.DateTimeFormatter
     val day=ui.today
     val j=ui.journal
     var mode by remember { mutableStateOf(0) }
-    heading("My year")
     Segments(listOf("Pixels", "Bingo", "Timeline"), mode) { mode = it }
     when(mode){
         0 -> {
@@ -101,7 +100,6 @@ import java.time.format.DateTimeFormatter
     val records=j.goals.flatMap { it.entries }.map{it.day}.filter{it<=day}
     val recent=records.count{it>day.minusDays(7)}
     val previous=records.count{it>day.minusDays(14)&&it<=day.minusDays(7)}
-    heading("Insights")
     if(records.isEmpty()){
         Text("Log a habit or activity to see your progress.")
         Button({ui.home()}){Text("Go to Today")}
@@ -180,7 +178,6 @@ import java.time.format.DateTimeFormatter
     val j=ui.journal
     var name by remember { mutableStateOf(j.name) }
     var theme by remember { mutableStateOf(j.theme) }
-    heading("My preferences")
     Field("First name",name){name=it.take(24)}
     Pick("Appearance",theme,listOf("System","Light","Dark").associateWith{it}){theme=it}
     Button({ui.store.save(j.copy(name=name.trim(),theme=theme)){ui.back()}},wide){Text("Save preferences")}

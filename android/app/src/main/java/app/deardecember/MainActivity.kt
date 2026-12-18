@@ -1,6 +1,7 @@
 package app.deardecember
 
 import android.os.Bundle
+import android.content.pm.ActivityInfo
 import androidx.activity.*
 import androidx.activity.compose.*
 import androidx.compose.foundation.*
@@ -28,6 +29,9 @@ class MainActivity : ComponentActivity() {
     private val store by viewModels<LocalStore>()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (resources.configuration.smallestScreenWidthDp < 600 && !isInMultiWindowMode) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         enableEdgeToEdge()
         setContent {
             val colors = if (store.data?.theme == "Dark" || store.data?.theme != "Light" && isSystemInDarkTheme()) darkColorScheme(
@@ -82,7 +86,7 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
     val scroll = rememberScrollState()
     LaunchedEffect(page, ui.tab) { scroll.scrollTo(0) }
     BackHandler(ui.stack.isNotEmpty()) { ui.back() }
-    Scaffold(snackbarHost = { SnackbarHost(ui.notices) }, bottomBar = {
+    Scaffold(topBar = { AppHeader(ui) }, snackbarHost = { SnackbarHost(ui.notices) }, bottomBar = {
         if (page == "home") NavigationBar {
             tabs.forEachIndexed { i, title ->
                 NavigationBarItem(selected = ui.tab == i, onClick = { ui.tab = i },
@@ -91,21 +95,16 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
             }
         }
     }) { padding ->
-        Column(Modifier.padding(padding).imePadding().widthIn(max = 600.dp)
-            .verticalScroll(scroll).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = full) {
-                Image(painterResource(R.drawable.envelope), null, Modifier.size(32.dp))
-                Text("  Dear December", color = MaterialTheme.colorScheme.primary,
-                    fontSize = 22.sp, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
-                if (page == "home") TextButton({ ui.push("profile") }) { Text("Profile") }
-            }
-            if (ui.stack.isNotEmpty()) TextButton({ ui.back() }) { Text("← Back") }
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
+            contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(scroll)
+            .padding(horizontal = if (page=="home" && ui.tab==0) 0.dp else 18.dp)
+            .padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (page) {
                 "start" -> {
                     hero()
                     heading("What would you love to do this year?")
-                    Text("Start with one wish. You can change your plan along the way.")
+                    Text("Start with one wish. We’ll help you turn it into a plan you can change along the way.")
                     OutlinedTextField(ui.wish, { ui.wish = it.take(90) }, full,
                         label = { Text("This year, I want to…") }, singleLine = true)
                     examples.indices.chunked(2).forEach { pair ->
@@ -166,6 +165,7 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
                 }
             }
         }
+        }
     }
 }
 
@@ -186,7 +186,7 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
         onDismissRequest = { if (!store.busy) close() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
-        Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             heading(if (original == null) "Log progress" else "Edit activity")
             Text(goal.title)

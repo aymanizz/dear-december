@@ -99,7 +99,6 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
 @Composable fun Goals(ui:ScreenState){
     val j=ui.journal
     var manage by remember { mutableStateOf(false) }
-    Section("My goals","+ New"){ui.push("start")}
     Section("In focus",if(manage)"Done" else "Manage"){manage=!manage}
     if(manage){
         Text("Choose up to three goals.")
@@ -143,7 +142,6 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
     }
 }
 @Composable fun History(ui:ScreenState){
-    heading("Activity history")
     val g=ui.journal.find(ui.key)
     if(g!=null && !g.upcoming(ui.today) && g.kind!="project")Button({ui.open(g)}){Text("Add a past activity")}
     Activities(ui,ui.journal.goals.filter{g==null || it.id==g.id || it.parent==g.id})
