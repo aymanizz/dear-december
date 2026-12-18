@@ -40,6 +40,12 @@ data class Goal(
     val archived: Boolean = false
 ) {
     val habit get() = kind == "daily"
+    fun upcoming(day: LocalDate) = created.isAfter(day)
+    fun planFor(year: Int, today: LocalDate): Goal {
+        if (entries.isNotEmpty() || year !in today.year..today.year + 1) return this
+        val start = if (year == today.year) today else LocalDate.of(year,1,1)
+        return copy(created=start, deadline=LocalDate.of(year,12,31), pace="")
+    }
     fun active(day: LocalDate) = !archived && (paused.isEmpty() || paused <= day.toString())
     private fun records() = entries.map { it.record() }
     private fun mapped(next: List<ActivityRecord>) = copy(entries = next.map {
@@ -84,13 +90,14 @@ fun draft(wish: String, today: LocalDate): Goal {
 }
 
 fun Journal.stats(g: Goal, day: LocalDate): app.deardecember.core.PlanProgress {
+    val projectionDay = maxOf(day, g.created)
     fun events(goal: Goal) = (goal.entries + goals.filter {
         it.parent == goal.id && it.kind == "target"
-    }.flatMap { it.entries }).distinctBy { it.id }.map { it.record() }
+    }.flatMap { it.entries }).filter { it.day <= day && !g.upcoming(day) }.distinctBy { it.id }.map { it.record() }
     val plan = app.deardecember.core.PlanSpec(g.kind, g.unit, g.target.toPlainString(),
         g.initial.toPlainString(), g.deadline.toString(), g.period.lowercase(), g.sessions, g.target.toPlainString())
     val source = find(g.source)?.let {
         GoalEngine.summary(events(it), day.toString(), it.target.toPlainString()).total
     } ?: "0"
-    return app.deardecember.core.Planner.progress(plan, events(g), day.toString(), source)
+    return app.deardecember.core.Planner.progress(plan, events(g), projectionDay.toString(), source)
 }

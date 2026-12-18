@@ -39,6 +39,7 @@ class ScreenState(val store: LocalStore) {
     }
     fun begin(g: Goal) { draft = g; push("plan") }
     fun open(g: Goal, entry: Entry? = null, day: LocalDate = today) {
+        if (g.upcoming(today) || day > today) return
         entryDay = day; editing = entry?.id; logging = g.id; store.error = ""
     }
     fun commit(g: Goal, updated: Goal, after: () -> Unit = {}) {
@@ -47,6 +48,7 @@ class ScreenState(val store: LocalStore) {
         store.save(next) { after(); if (celebrate) push("celebrate:${g.id}") }
     }
     fun log(g: Goal, day: LocalDate = today) {
+        if (g.upcoming(today) || day > today) return
         when(g.kind) {
             "daily" -> commit(g, g.toggle(day))
             "once" -> commit(g, g.entries.firstOrNull()?.let { g.remove(it.id) } ?: g.record(Entry(day, 1.toBigDecimal()),today))
@@ -54,4 +56,12 @@ class ScreenState(val store: LocalStore) {
             else -> open(g, day = day)
         }
     }
+}
+
+@Composable fun PlanningYear(ui: ScreenState, g: Goal, change: (Goal) -> Unit) {
+    if (g.entries.isNotEmpty()) return
+    val year = ui.today.year
+    val years = listOf(year, year+1).associate { it.toString() to it.toString() }
+    Pick("Plan for", g.created.year.toString(), years) { change(g.planFor(it.toInt(), ui.today)) }
+    if (g.upcoming(ui.today)) androidx.compose.material3.Text("Starts 1 January ${g.created.year}. Find it in Goals until then.")
 }
