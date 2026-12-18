@@ -81,3 +81,17 @@ A version 1 journal fixture was placed directly in the isolated app container wh
 | ![iPhone Today with test journal](images/iOS-Today.png) | ![iPhone Today in dark mode after relaunch](images/iOS-TodayDark.png) |
 
 Xcode test-without-building ran four hosted bridge tests. They exercised daily check-ins and savings parsing, existing journal compatibility, planner and journal round-trip, and corrected activity totals across a weekly boundary after a file reload. All four passed. These are integration tests and do not establish full end-to-end UI coverage.
+
+## Native review build · 18 December 2026
+
+The galleries above show the previous V4 builds. The current review build adds a calendar above the week, highlights only the selected day number, restores the letter caption and first-log help, and puts the date on the changing illustration.
+
+| Check | Result |
+|---|---|
+| Shared JVM rules | 14 passed, including the hour boundaries and daily greeting variants |
+| Android adapter | 7 passed, including a plan crossing into January |
+| Pixel 7 Pro | Debug APK installed as an update over wireless ADB. Package manager confirmed the update. |
+| iOS 27.3 | The ARM64 simulator app and test bundle built from source, including the asset catalogue. All 5 hosted XCTest cases passed. |
+| iPhone 16 simulator | Verified the existing journal opened in Today with the morning scene, day selection and empty-log instructions. |
+
+For hands-on review, open a past date, return to Today, create a next-year goal and use the profile debug clock to compare 31 December with 1 January. Check the Android keyboard gap, touch feedback, larger font sizes and tablet layouts on representative devices. Automated tests cover the planner and native data adapters. They do not exercise every gesture or confirm notification delivery.
