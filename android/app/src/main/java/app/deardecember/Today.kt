@@ -121,7 +121,11 @@ private fun LetterPrompt(ui: ScreenState) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Your December letter", style = MaterialTheme.typography.titleMedium)
-                Text(if (ui.journal.sealed) "Sealed until 31 December" else "What do you hope to remember?",
+                Text(when {
+                    ui.journal.canOpenLetter(ui.today) -> "Ready to open"
+                    ui.journal.sealed -> "Sealed until 1 December ${ui.journal.openYear}"
+                    else -> "What do you hope to remember?"
+                },
                     style = MaterialTheme.typography.bodySmall)
             }
             Image(painterResource(R.drawable.envelope), null, Modifier.padding(start = 10.dp).width(48.dp))

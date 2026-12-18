@@ -138,22 +138,7 @@ import java.time.format.DateTimeFormatter
 
 @Composable fun Letter(ui:ScreenState){
     val j=ui.journal
-    var writing by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf(false) }
-    var text by remember(j.letter){mutableStateOf(j.letter)}
-    val open=ui.today.dayOfYear==ui.today.lengthOfYear()
-    heading("A letter to future me")
-    Image(painterResource(R.drawable.envelope),null,wide.height(114.dp))
-    if(writing){
-        Field("Dear December…",text,lines=7){text=it}
-        Button({ui.store.save(j.copy(letter=text,sealed=true)){writing=false}},wide,enabled=text.isNotBlank()){Text("Seal letter")}
-        TextButton({ui.store.save(j.copy(letter=text,sealed=false)){writing=false}}){Text("Save draft")}
-    }else{
-        Text(if(j.sealed)if(open)"Opening day" else "Sealed until 31 December" else "What would you love to remember?")
-        if((preview||open)&&j.sealed)Text(j.letter,fontFamily=FontFamily.Serif)
-        Button({writing=true},wide){Text(if(j.letter.isBlank())"Write my letter" else "Edit my letter")}
-        if(j.sealed && !open) TextButton({preview=!preview}){Text(if(preview)"Close preview" else "Preview opening day")}
-    }
+    LetterSeason(ui)
     Section("December memories", "Add", icon = R.drawable.ic_plus){ui.push("reflect")}
     j.memories.asReversed().forEach { m ->
         Text("${m.title} · ${m.day}",style=MaterialTheme.typography.titleMedium)
