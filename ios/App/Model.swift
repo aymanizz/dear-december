@@ -97,6 +97,14 @@ struct Goal: Codable, Identifiable {
         let updated = GoalEngine.shared.remove(records: records, id: id.uuidString)
         return updated.count < entries.count && apply(updated)
     }
+    static func pendingFirst(_ ranked:[Goal], finished:(Goal) -> Bool) -> [Goal] {
+        var pending:[Goal] = []
+        var done:[Goal] = []
+        for goal in ranked {
+            if finished(goal) {done.append(goal)} else {pending.append(goal)}
+        }
+        return pending + done
+    }
     static func suggest(_ title: String, now:Date = .now) -> Goal {
         let plan = Planner.shared.suggest(text:title,today: Activity.key(now))
         let art = GoalEngine.shared.suggest(text:title).art

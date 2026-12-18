@@ -202,7 +202,12 @@ struct Today:View {
     private var isToday:Bool { Calendar.local.isDate(date, inSameDayAs:m.now) }
     private var logs:[Logged] { m.logs.filter { $0.activity.day == Activity.key(date) } }
     private var goals:[Goal] {
-        m.goals.filter { !$0.paused(on:m.now) && !$0.upcoming(date) }.sorted { m.rank($0) > m.rank($1) }
+        let selected = Activity.key(date)
+        let ranked = m.goals.filter { !$0.paused(on:m.now) && !$0.upcoming(date) }
+            .sorted { m.rank($0) > m.rank($1) }
+        return Goal.pendingFirst(ranked) { goal in
+            m.records(goal).contains { $0.day == selected } || m.status(goal,on:date).done
+        }
     }
     private var day:Binding<Date> {
         Binding(get:{date}, set:{newDate in
