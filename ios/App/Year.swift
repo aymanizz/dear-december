@@ -115,12 +115,12 @@ struct TileEditor:View {
                 TextField("Square name",text:$tile.title)
                 Toggle("Completed",isOn:$tile.done)
             }
-            Button("Save square"){
-                var board=m.journal.board ?? [:]
-                board[String(index)]=tile
-                if m.change({$0.board=board}) {m.route=nil}
-            }.disabled(tile.goal == nil && tile.done && tile.title.isEmpty)
         }.navigationTitle("Your Bingo Square")
+        .editorToolbar(canSave: tile.goal != nil || !tile.done || !tile.title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty) {
+            var board=m.journal.board ?? [:]
+            board[String(index)]=tile
+            if m.change({$0.board=board}) {m.route=nil}
+        }
     }
 }
 struct Insights:View {

@@ -66,7 +66,7 @@ struct Home: View {
             NavigationStack {
                 screen(item.destination)
                     .safeAreaInset(edge:.bottom) { if !model.issue.isEmpty { Text(model.issue).foregroundStyle(.red) } }
-                    .toolbar { ToolbarItem(placement:.cancellationAction) { Button("Close"){model.route=nil} } }
+                    .inlineTitle()
             }.id(item.id)
         }
         .environmentObject(model)
@@ -86,18 +86,18 @@ struct Home: View {
     }
     @ViewBuilder func screen(_ d:Destination) -> some View {
         switch d {
-        case .settings: SettingsPanel()
+        case .settings: SettingsPanel().closeToolbar()
         case .pins: Pins(selected:model.pins)
         case .plan(let g): Plan(g:g)
-        case .detail(let id): if let g=model.goal(id){Detail(g:g)}
+        case .detail(let id): if let g=model.goal(id){Detail(g:g).closeToolbar()}
         case .pace(let g): Pace(g:g)
         case .log(let g,let existing,let date):
             Entry(editor:ActivityEditor(goal:g,existing:existing),date:date,now:model.now) { goal in
                 let deleted = existing.flatMap { old in goal.entries.contains(where:{$0.id == old.id}) ? nil : old }
                 model.save(goal,activity:true,deleted:deleted)
             }
-        case .history(let date): History(date:date)
-        case .celebrate(let g): Celebrate(g:g)
+        case .history(let date): History(date:date).closeToolbar()
+        case .celebrate(let g): Celebrate(g:g).closeToolbar()
         case .memory(let item): Reflect(item:item)
         case .square(let i): TileEditor(index:i,tile:model.tile(i))
         }
@@ -338,5 +338,36 @@ private struct AdaptivePage<Leading: View, Trailing: View>: View {
                 .frame(maxWidth:.infinity)
             }
         }
+    }
+}
+
+// Draft editors commit only from the confirmation item. Other sheets close
+// without a second action because they are read-only or persist immediately.
+private struct SheetActions: ViewModifier {
+    @EnvironmentObject private var model: Store
+    var canSave: Bool
+    var commit: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(commit == nil ? "Close" : "Cancel") { model.route = nil }
+            }
+            if let commit {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: commit).disabled(!canSave)
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    func closeToolbar() -> some View {
+        modifier(SheetActions(canSave: false, commit: nil))
+    }
+
+    func editorToolbar(canSave: Bool, commit: @escaping () -> Void) -> some View {
+        modifier(SheetActions(canSave: canSave, commit: commit))
     }
 }

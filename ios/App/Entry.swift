@@ -17,6 +17,18 @@ struct Entry: View {
         _day = State(initialValue: min(editor.existing?.date ?? date, now))
         _note = State(initialValue: editor.existing?.note ?? "")
     }
+    private var duplicate: Bool {
+        editor.goal.entries.contains {
+            $0.id != editor.existing?.id &&
+            (editor.goal.kind == .once || (editor.goal.kind == .daily && $0.day == Activity.key(day)))
+        }
+    }
+    private func submit() {
+        var copy = editor.goal
+        let item = Activity(id: editor.existing?.id ?? UUID(), day: Activity.key(day),
+                            amount: copy.kind.numeric ? (amount ?? 0) : 1, note: note)
+        if !duplicate && copy.upsert(item, now:now) { save(copy) } else { invalid = true }
+    }
     var body: some View {
         Group {
             Form {
@@ -35,15 +47,9 @@ struct Entry: View {
                         if editor.goal.parent != nil { Label("Parent goal",systemImage:"checkmark") }
                     }
                 }
-                if invalid {
+                if invalid || duplicate {
                     Text(!editor.goal.kind.numeric ? "This day already has a check-in. Choose another date." : "Check the amount and date, then try again.").foregroundStyle(.red)
                 }
-                Button(editor.existing == nil ? "Save activity" : "Save changes") {
-                    var copy = editor.goal
-                    let item = Activity(id: editor.existing?.id ?? UUID(), day: Activity.key(day),
-                                        amount: copy.kind.numeric ? (amount ?? 0) : 1, note: note)
-                    if copy.kind == .once && copy.entries.contains(where: { $0.id != item.id }) { invalid = true; return }; if copy.upsert(item, now:now) { save(copy) } else { invalid = true }
-                }.disabled(editor.goal.kind.numeric && (amount ?? 0) <= 0)
                 if let previous = editor.existing {
                     Button("Remove Activity", role: .destructive) { confirmRemoval = true }
                         .confirmationDialog("Remove this activity from your progress?", isPresented: $confirmRemoval, titleVisibility: .visible) {
@@ -55,6 +61,9 @@ struct Entry: View {
                 }
             }
             .navigationTitle(editor.existing == nil ? "Log Progress" : "Edit Activity")
+            .editorToolbar(canSave: !duplicate && (!editor.goal.kind.numeric || (amount ?? 0) > 0), commit: submit)
+            .onChange(of:day) { invalid = false }
+            .onChange(of:amount) { invalid = false }
 
         }
     }

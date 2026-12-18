@@ -5,7 +5,6 @@ let categories = ["Personal","Health","Home","Creative","Work","Social"]
 struct Plan:View {
     @EnvironmentObject var m:Store
     @State var g:Goal
-    @State var err=""
     var earliest: Date { max(g.startDate ?? m.now,m.now) }
     var finish: Date { Calendar.endOfYear(earliest) }
     var creating:Bool { m.goal(g.id)==nil }
@@ -22,9 +21,9 @@ struct Plan:View {
             }
             if g.kind == .target { Text("Suggested pace · "+m.status(g).pace+" "+g.unit+" per "+(g.period ?? "week")).font(.subheadline) }
             DisclosureGroup("More Options") { options }
-            if !err.isEmpty { Text(err).foregroundStyle(.red) }
-            Button(creating ? "Start this goal":"Save changes",action:submit)
-        }.navigationTitle(creating ? "Your Suggested Plan":"Edit Goal").inlineTitle()
+            if let validation { Text(validation).foregroundStyle(.red) }
+        }.navigationTitle(creating ? "Your Suggested Plan":"Edit Goal")
+        .editorToolbar(canSave:validation == nil,commit:submit)
     }
     @ViewBuilder var fields:some View {
         if g.kind.numeric || [.weekly,.monthly].contains(g.kind) {
@@ -82,26 +81,32 @@ struct Plan:View {
         if !kind.numeric {g.unit=kind == .project ? "steps":"times"}
         if kind == .project && g.steps == nil {g.steps=[Milestone(title:"")]}
     }
-    func submit() {
+    var validation: String? {
+        var g = self.g
         g.title=g.title.trimmingCharacters(in:.whitespacesAndNewlines)
         g.unit=g.unit.trimmingCharacters(in:.whitespacesAndNewlines)
-        if g.title.isEmpty || g.unit.isEmpty {err="Enter a name and unit.";return}
+        if g.title.isEmpty || g.unit.isEmpty {return "Enter a name and unit."}
         if g.kind.numeric || [.weekly,.monthly].contains(g.kind) {
-            guard let n=g.target,n>0 || (g.kind == .limit && n==0) else {err="Check your target amount.";return}
-            if [.weekly,.monthly].contains(g.kind) && n.canonical.contains(".") {err="Use a whole number for frequency.";return}
+            guard let n=g.target,n>0 || (g.kind == .limit && n==0) else {return "Check your target amount."}
+            if [.weekly,.monthly].contains(g.kind) && n.canonical.contains(".") {return "Use a whole number for frequency."}
         }
-        if g.kind == .linked && g.source == nil {err="Select a source amount goal.";return}
-        if g.kind == .measure && (g.initial==nil || g.initial==g.target) {err="Enter a distinct starting value.";return}
-        if g.kind == .project && (g.steps ?? []).filter({!$0.title.trimmingCharacters(in:.whitespaces).isEmpty}).isEmpty {err="Add a step.";return}
-        if g.kind == .project && (g.steps ?? []).contains(where:{$0.title.trimmingCharacters(in:.whitespaces).isEmpty}) {err="Name each step.";return}
+        if g.kind == .linked && g.source == nil {return "Select a source amount goal."}
+        if g.kind == .measure && (g.initial==nil || g.initial==g.target) {return "Enter a distinct starting value."}
+        if g.kind == .project && (g.steps ?? []).filter({!$0.title.trimmingCharacters(in:.whitespaces).isEmpty}).isEmpty {return "Add a step."}
+        if g.kind == .project && (g.steps ?? []).contains(where:{$0.title.trimmingCharacters(in:.whitespaces).isEmpty}) {return "Name each step."}
         if g.kind == .target {
-            if let parent=m.goal(g.parent),parent.unit != g.unit || m.goals.contains(where:{$0.parent==g.id}) {err="Use the same unit and only one level of links.";return}
-            if m.goals.contains(where:{$0.parent==g.id && $0.kind == .target && $0.unit != g.unit}) {err="Keep the same unit as linked goals.";return}
+            if let parent=m.goal(g.parent),parent.unit != g.unit || m.goals.contains(where:{$0.parent==g.id}) {return "Use the same unit and only one level of links."}
+            if m.goals.contains(where:{$0.parent==g.id && $0.kind == .target && $0.unit != g.unit}) {return "Keep the same unit as linked goals."}
         }
+        return nil
+    }
+    func submit() {
+        guard validation == nil else { return }
+        g.title=g.title.trimmingCharacters(in:.whitespacesAndNewlines)
+        g.unit=g.unit.trimmingCharacters(in:.whitespacesAndNewlines)
         if [.once,.target,.measure,.linked,.project].contains(g.kind) {
             let day=min(max(g.deadline ?? finish, earliest), finish)
             g.deadline=Calendar.local.dateInterval(of:.day,for:day)!.end.addingTimeInterval(-1)
-            if g.deadline! < earliest {err="Select today or a later deadline.";return}
         }
         g.rate=nil
         m.save(g)
@@ -146,8 +151,10 @@ struct Pins:View {
                     if on {selected.append(g.id)} else {selected.removeAll{$0==g.id}}
                 })).disabled(selected.count>=3 && !selected.contains(g.id))
             }
-            Button("Save priorities"){if m.change({$0.pins=selected}){m.route=nil}}
         }.navigationTitle("Choose Up to Three")
+        .editorToolbar(canSave: selected.count <= 3) {
+            if m.change({$0.pins=selected}) {m.route=nil}
+        }
     }
 }
 struct Detail:View {
@@ -214,15 +221,40 @@ struct Detail:View {
 struct Pace:View {
     @EnvironmentObject var m:Store
     @State var g:Goal
+    private enum Strategy: Hashable {case even, recovery, custom}
+    @State private var choice:Strategy?
     var body:some View {
         let p=m.status(g)
+        let recoveryActive = g.rateUntil != nil && g.displayRate(on:m.now) != nil && !p.catchUp.isEmpty
+        let selected = choice ?? (recoveryActive ? .recovery : g.displayRate(on:m.now) == nil ? .even : .custom)
         Form {
             Text(m.caption(g))
-            Button("Spread evenly · "+p.pace){g.rate=nil;m.save(g)}
-            if !p.catchUp.isEmpty {Button("Four-week catch-up · "+p.catchUp){g.rate=Decimal(string:p.catchUp);g.rateUntil=Calendar.local.date(byAdding:.day,value:28,to:m.now);m.save(g)}}
-            TextField("Custom amount per "+(g.period ?? "week"),value:$g.rate,format:.number).decimalEntry()
-            Button("Save custom pace"){g.rateUntil=nil;m.save(g)}.disabled((g.rate ?? 0)<=0)
+            Picker("Pace",selection:Binding(get:{selected},set:{choice=$0})) {
+                Text("Spread Evenly · "+p.pace).tag(Strategy.even)
+                if !p.catchUp.isEmpty {Text("Four-Week Catch-Up · "+p.catchUp).tag(Strategy.recovery)}
+                Text("Custom Pace").tag(Strategy.custom)
+            }.pickerStyle(.inline)
+            if selected == .custom {
+                TextField("Amount per "+(g.period ?? "week"),value:$g.rate,format:.number).decimalEntry()
+            }
             Button("Change Target or Deadline"){m.open(.plan(g))}
         }.navigationTitle("Adjust My Plan")
+        .editorToolbar(canSave: selected != .custom || (g.rate ?? 0)>0) {
+            if choice == nil, let original=m.goal(g.id), original.rate == g.rate {
+                m.route=nil
+                return
+            }
+            switch selected {
+            case .even:
+                g.rate=nil
+                g.rateUntil=nil
+            case .recovery:
+                g.rate=Decimal(string:p.catchUp,locale:Locale(identifier:"en_US_POSIX"))
+                g.rateUntil=Calendar.local.date(byAdding:.day,value:28,to:m.now)
+            case .custom:
+                g.rateUntil=nil
+            }
+            m.save(g)
+        }
     }
 }

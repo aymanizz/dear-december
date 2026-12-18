@@ -25,7 +25,6 @@ struct Celebrate:View {
             Text(g.title)
             if let r=g.reward,!r.isEmpty {Text(r).font(.title2).padding().background(Color.orange.opacity(0.15),in:RoundedRectangle(cornerRadius:16))}
             Button("Save a December Memory"){m.open(.memory(Memory(title:g.title,text:"")))}.buttonStyle(.borderedProminent)
-            Button("Done"){m.route=nil}
         }.padding()
     }
 }
@@ -36,12 +35,13 @@ struct Reflect:View {
         Form {
             TextField("Title",text:$item.title)
             Section(header: Text("What Will You Remember?").textCase(nil)){TextEditor(text:$item.text).frame(minHeight:180)}
-            Button("Save to December"){
-                var list=m.journal.memories ?? []
-                if let i=list.firstIndex(where:{$0.id==item.id}) {list[i]=item} else {list.append(item)}
-                if m.change({$0.memories=list}) {m.route=nil;m.tab=4}
-            }.disabled(item.text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
         }.navigationTitle("A Moment to Keep")
+        .editorToolbar(canSave: !item.title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty &&
+                               !item.text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty) {
+            var list=m.journal.memories ?? []
+            if let i=list.firstIndex(where:{$0.id==item.id}) {list[i]=item} else {list.append(item)}
+            if m.change({$0.memories=list}) {m.route=nil;m.tab=4}
+        }
     }
 }
 struct Letters:View {
