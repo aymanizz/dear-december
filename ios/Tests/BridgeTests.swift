@@ -119,3 +119,33 @@ final class BridgeTests: XCTestCase {
         XCTAssertEqual(saved.progress(january).total,"2")
     }
 }
+
+extension BridgeTests {
+    func testLetterEmbargoAndArchive() throws {
+        let december = Journal.december(2027)
+        var journal = Journal()
+        journal.letter = "A wish"
+        journal.seal(on:december.addingTimeInterval(-1))
+        XCTAssertEqual(journal.opening,december)
+        journal.unseal(on:december.addingTimeInterval(-1))
+        XCTAssertNil(journal.archive)
+        journal.unseal(on:december)
+        journal.unseal(on:december)
+        XCTAssertNil(journal.letter)
+        journal.letter = "Another wish"
+        journal.seal(on:december)
+        let saved = try JSONDecoder().decode(Journal.self,from:JSONEncoder().encode(journal))
+        XCTAssertEqual(saved.opening,Journal.december(2028))
+        XCTAssertEqual(saved.archive?.map(\.body),["A wish"])
+    }
+
+    func testLegacyLetterCanBeOpenedLate() throws {
+        var journal = Journal()
+        journal.sealed = Calendar.endOfYear(Journal.december(2026))
+        journal.letter = "Saved in version one"
+        XCTAssertEqual(journal.opening,Journal.december(2026))
+        journal.unseal(on:Journal.december(2028))
+        XCTAssertEqual(journal.archive?.first?.year,2026)
+        XCTAssertEqual(journal.archive?.first?.body,"Saved in version one")
+    }
+}

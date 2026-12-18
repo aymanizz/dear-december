@@ -211,8 +211,8 @@ struct Today:View {
         })
     }
     var letterHint: String {
-        if let date = m.journal.sealed {
-            return date <= m.now ? "Your letter has arrived." : "Sealed until 31 December"
+        if let date = m.journal.opening {
+            return date <= m.now ? "Your letter has arrived." : "Sealed until "+date.formatted(date:.long,time:.omitted)
         }
         return "What do you hope to remember?"
     }

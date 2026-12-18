@@ -116,6 +116,13 @@ struct Goal: Codable, Identifiable {
 extension Kind {
     var code:String { String(describing:self) }
 }
+struct ArchivedLetter: Codable, Identifiable {
+    let id: UUID
+    let year: Int
+    let opened: Date
+    let body: String
+}
+
 struct Journal: Codable {
     var version = 1
     var started = false
@@ -125,6 +132,37 @@ struct Journal: Codable {
     var board:[String:Square]?
     var memories:[Memory]?
     var sealed:Date?
+    var sealedYear:Int?
+    var archive:[ArchivedLetter]?
+
+    static func planningYear(on date:Date) -> Int {
+        let c = Calendar.local
+        return Int(Season.shared.planningYear(year:Int32(c.component(.year,from:date)),month:Int32(c.component(.month,from:date))))
+    }
+    static func december(_ year:Int) -> Date {
+        Calendar.local.date(from:DateComponents(year:year,month:12,day:1))!
+    }
+    // Old journals saved a December 31 deadline. Keep the intended year and
+    // calculate local midnight afresh so travelling never reveals a letter early.
+    var opening: Date? {
+        guard let sealed else { return nil }
+        return Self.december(sealedYear ?? Calendar.local.component(.year,from:sealed))
+    }
+    mutating func seal(on date:Date) {
+        guard sealed == nil, let letter, !letter.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return }
+        let year = Self.planningYear(on:date)
+        sealedYear = year
+        sealed = Self.december(year)
+    }
+    mutating func unseal(on date:Date) {
+        guard let opening, date >= opening, let letter else { return }
+        let year = Calendar.local.component(.year,from:opening)
+        let item = ArchivedLetter(id:UUID(),year:year,opened:date,body:letter)
+        archive = [item] + (archive ?? [])
+        self.letter = nil
+        sealed = nil
+        sealedYear = nil
+    }
     var name, theme:String?
     var landscape: String?
     var showLandscape: Bool?
