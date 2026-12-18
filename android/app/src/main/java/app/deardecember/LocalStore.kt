@@ -17,7 +17,10 @@ private fun JSONObject.strings(k: String) = optJSONArray(k)?.let { a -> List(a.l
 private fun Journal.encode() = JSONObject().put("version", 1).put("started", started)
     .put("name", name).put("theme", theme).put("pins", JSONArray(pins))
     .put("landscape", landscape).put("showLandscape", showLandscape)
-    .put("letter", letter).put("sealed", sealed)
+    .put("letter", letter).put("sealed", sealed).put("openYear", openYear)
+    .put("archive", JSONArray(archive.map {
+        JSONObject().put("body", it.body).put("year", it.year).put("openedOn", it.openedOn.toString())
+    }))
     .put("memories", JSONArray(memories.map {
         JSONObject().put("title", it.title).put("note", it.note).put("day", it.day)
     }))
@@ -36,7 +39,7 @@ private fun Journal.encode() = JSONObject().put("version", 1).put("started", sta
             }))
     })).toString().toByteArray()
 
-internal fun decode(data: JSONObject): Journal {
+internal fun decode(data: JSONObject, legacyYear: Int = LocalDate.now().year): Journal {
     require(data.getInt("version") == 1)
     return Journal(data.getBoolean("started"), data.getJSONArray("goals").objects().map { g ->
         Goal(g.getString("title"), g.getString("unit"), g.getString("target").toBigDecimal(),
@@ -60,7 +63,12 @@ internal fun decode(data: JSONObject): Journal {
             Square(it.getInt("position"), it.getString("goal"), it.getString("label"), it.getBoolean("checked"))
         }.orEmpty(),
         landscape = data.optString("landscape").takeIf { it.isNotBlank() },
-        showLandscape = data.optBoolean("showLandscape", true))
+        showLandscape = data.optBoolean("showLandscape", true),
+        openYear = if (data.optBoolean("sealed")) data.optInt("openYear", legacyYear) else null,
+        archive = data.optJSONArray("archive")?.objects()?.map {
+            OpenedLetter(it.getString("body"), it.getInt("year"), LocalDate.parse(it.getString("openedOn")))
+        }.orEmpty())
+
 }
 
 class LocalStore(app: Application) : AndroidViewModel(app) {
@@ -75,7 +83,16 @@ class LocalStore(app: Application) : AndroidViewModel(app) {
         error = ""
         try {
             data = withContext(Dispatchers.IO) {
-                if (file.baseFile.exists()) decode(JSONObject(String(file.readFully()))) else Journal()
+                if (!file.baseFile.exists()) Journal() else {
+                    val raw = JSONObject(String(file.readFully()))
+                    // Old Android journals have no seal date. Use the last file modification
+                    // year as an estimate, then persist it before any later writes can shift it.
+                    val year = java.time.Instant.ofEpochMilli(file.baseFile.lastModified())
+                        .atZone(java.time.ZoneId.systemDefault()).year
+                    val restored = decode(raw, year)
+                    if (restored.sealed && !raw.has("openYear")) write(restored)
+                    restored
+                }
             }
             data?.let { reconcile(it) }
         } catch (e: Exception) { error = "Could not open your journal. Your file has been preserved." }
@@ -124,6 +141,11 @@ class LocalStore(app: Application) : AndroidViewModel(app) {
 
     fun save(next: Journal, after: () -> Unit = {}) {
         if (busy || data == null) return
+        val today = appNow(getApplication<android.app.Application>()).toLocalDate()
+        if (data?.acceptsLetterChange(next, today) != true) {
+            error = "The letter has changed. Check the opening date and try again."
+            return
+        }
         busy = true
         viewModelScope.launch {
             try {
