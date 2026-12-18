@@ -1,8 +1,31 @@
 import XCTest
+#if os(iOS)
+import UIKit
+#endif
 import DearCore
 @testable import DearDecember
 
 final class BridgeTests: XCTestCase {
+    func testLandscapeChoiceAndVisibilitySurviveReload() throws {
+        let legacy = try JSONDecoder().decode(Journal.self, from: Data(#"{"version":1,"started":true,"goals":[]}"#.utf8))
+        XCTAssertEqual(Landscapes.shared.resolve(key: legacy.landscape).key, "coastal_escape")
+        XCTAssertTrue(legacy.showLandscape ?? true)
+        var journal = legacy
+        journal.landscape = "japanese_garden"
+        journal.showLandscape = false
+        let saved = try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(journal))
+        XCTAssertEqual(saved.showLandscape, false)
+        XCTAssertEqual(saved.landscape, "japanese_garden")
+        #if os(iOS)
+        for scene in Landscapes.shared.choices {
+            for hour: Int32 in [5, 12, 17, 21] {
+                let asset = Landscapes.shared.artwork(key: scene.key, hour: hour)
+                XCTAssertNotNil(UIImage(named: asset), asset)
+            }
+        }
+        #endif
+    }
+
     private var now: Date { Activity(day: "2027-04-15", amount: 1).date! }
 
     func testIconSurvivesRenameAndJournalReload() throws {

@@ -114,7 +114,10 @@ struct Start:View {
         AdaptivePage {
             VStack(spacing:15) {
                 Brand()
-                Image("landscape").resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:20)).accessibilityHidden(true)
+                if m.journal.showsBanner {
+                    LandscapeImage(scene: m.journal.selectedScene, now: m.now)
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                }
             }
         } trailing: {
             VStack(spacing:15) {
@@ -221,7 +224,7 @@ struct Today:View {
                     Spacer()
                     Button { m.open(.settings) } label:{Image(systemName:"person.crop.circle").font(.title2).frame(width:44,height:44)}.accessibilityLabel("Preferences")
                 }
-                DayBanner(date:date,hour:Calendar.local.component(.hour,from:m.now),name:m.journal.name)
+                if m.journal.showsBanner { DayBanner(date: date) }
                 Week(date:day)
             }
         } trailing: {

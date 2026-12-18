@@ -126,6 +126,8 @@ struct Journal: Codable {
     var memories:[Memory]?
     var sealed:Date?
     var name, theme:String?
+    var landscape: String?
+    var showLandscape: Bool?
 }
 struct Repository {
     let file: URL

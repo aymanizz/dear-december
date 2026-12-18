@@ -1,72 +1,128 @@
 import SwiftUI
 import DearCore
 
-struct DayBanner: View {
-    let date: Date
-    let hour: Int
-    var name: String? = nil
+extension Journal {
+    var showsBanner: Bool { showLandscape ?? true }
+    var selectedScene: Landscape { Landscapes.shared.resolve(key: landscape) }
+}
 
-    private var greeting: DearCore.Banner {
-        let ordinal = Calendar.local.ordinality(of: .day, in: .year, for: date) ?? 1
-        return DearCore.Banner(hour: Int32(hour), dayOfYear: Int32(ordinal), name: name)
-    }
-
-    private func sky(_ period: String) -> [Color] {
-        switch period {
-        case "night": return [Color(red:0.07,green:0.13,blue:0.25), Color(red:0.15,green:0.26,blue:0.38).opacity(0.94), Color(red:0.07,green:0.13,blue:0.23).opacity(0.6)]
-        case "evening": return [Color(red:0.8,green:0.64,blue:0.73), Color(red:1,green:0.6,blue:0.38).opacity(0.6), Color.purple.opacity(0.12)]
-        case "afternoon": return [Color(red:0.72,green:0.87,blue:0.87), Color.yellow.opacity(0.08), .clear]
-        default: return [Color(red:1,green:0.94,blue:0.75).opacity(0.2), .clear]
-        }
-    }
+struct LandscapeImage: View {
+    let scene: Landscape
+    let now: Date
 
     var body: some View {
-        let words = greeting
-        let night = words.period == "night"
-        let ink = night ? Color(red:1, green:0.96, blue:0.85) : Color(red:0.08,green:0.24,blue:0.19)
-        let paper = night ? Color(red:0.09,green:0.15,blue:0.27) : Color(red:1,green:0.94,blue:0.84)
-        ZStack(alignment:.topLeading) {
-            Image("landscape").resizable().scaledToFit()
-                .overlay { LinearGradient(colors:sky(words.period), startPoint:.top, endPoint:.bottom) }
-                .overlay {
-                    LinearGradient(stops:[
-                        .init(color:paper.opacity(0.90),location:0),
-                        .init(color:paper.opacity(0.68),location:0.42),
-                        .init(color:.clear,location:0.70)
-                    ], startPoint:.leading, endPoint:.trailing)
-                }
-                .overlay { if night { Moonlight(ink:ink) } }
-                .accessibilityHidden(true)
-            VStack(alignment:.leading,spacing:0) {
-                Text(date, format:.dateTime.weekday(.wide).day().month(.wide))
-                    .font(.subheadline.weight(.medium)).padding(.bottom,7)
-                Text(words.lead).font(.system(.title, design:.serif))
-                Text(words.accent).font(.system(.title, design:.serif).italic())
-            }
-            .foregroundStyle(ink).padding(18)
-            .frame(maxWidth:.infinity,alignment:.leading)
-        }
-        .background(alignment:.bottom) { paper }
-
-        .clipShape(RoundedRectangle(cornerRadius:20))
+        let hour = Calendar.local.component(.hour, from: now)
+        Image(Landscapes.shared.artwork(key: scene.key, hour: Int32(hour)))
+            .resizable()
+            .scaledToFit()
+            .accessibilityHidden(true)
     }
 }
 
-private struct Moonlight: View {
-    let ink: Color
+struct DayBanner: View {
+    @EnvironmentObject private var store: Store
+    let date: Date
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
     var body: some View {
-        Canvas { context, size in
-            // Map the moon and the cabin lights to the lake illustration's viewBox.
-            context.scaleBy(x:size.width / 380, y:size.height / 210)
-            func disk(_ x:CGFloat, _ y:CGFloat, _ r:CGFloat, _ color:Color) {
-                context.fill(Path(ellipseIn:CGRect(x:x-r,y:y-r,width:r*2,height:r*2)), with:.color(color))
+        let hour = Calendar.local.component(.hour, from: store.now)
+        let ordinal = Calendar.local.ordinality(of: .day, in: .year, for: date) ?? 1
+        let words = DearCore.Banner(hour: Int32(hour), dayOfYear: Int32(ordinal), name: store.journal.name)
+        let night = words.period == "night"
+        let ink = night ? Color(red: 1, green: 0.961, blue: 0.859) : Color(red: 0.09, green: 0.247, blue: 0.2)
+        let start = night ? Color(red: 0.071, green: 0.129, blue: 0.227) : Color(red: 1, green: 0.937, blue: 0.839)
+        let middle = night ? Color(red: 0.078, green: 0.149, blue: 0.263) : start
+
+        LandscapeImage(scene: store.journal.selectedScene, now: store.now)
+            .overlay {
+                LinearGradient(stops: [
+                    .init(color: start.opacity(night ? 0.90 : 0.933), location: 0),
+                    .init(color: middle.opacity(night ? 0.592 : 0.667), location: night ? 0.41 : 0.39),
+                    .init(color: middle.opacity(0), location: night ? 0.69 : 0.67)
+                ], startPoint: .leading, endPoint: .trailing)
             }
-            disk(282,62,24,ink)
-            disk(292,54,21,Color(red:0.14,green:0.22,blue:0.34))
-            for (x,y) in [(220,23),(194,52),(334,29),(361,48),(312,15),(247,40)] {
-                disk(CGFloat(x),CGFloat(y),1.2,ink)
+            .overlay {
+                GeometryReader { bounds in
+                    let w = bounds.size.width
+                    let factor = min(1.32, scale)
+                    let size = w * 0.074 * factor
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(date, format: .dateTime.weekday(.wide).day().month(.wide))
+                            .font(.system(size: w * 0.0355 * factor, weight: .medium))
+                            .padding(.bottom, w * 0.019)
+                        Text(words.lead).font(.custom("Georgia", fixedSize: size))
+                        Text(words.accent).font(.custom("Georgia-Italic", fixedSize: size))
+                    }
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.56)
+                    .frame(width: w * 0.54, alignment: .leading)
+                    .padding(.leading, w * 0.05)
+                    .padding(.top, w * 0.046)
+                    .accessibilityElement(children: .combine)
+                }
             }
-            for x in [276,318] { disk(CGFloat(x),160,3.5,Color(red:1,green:0.86,blue:0.56)) }
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+struct LandscapePreferences: View {
+    @EnvironmentObject private var store: Store
+
+    var body: some View {
+        Section {
+            Toggle("Show Landscape", isOn: Binding(
+                get: { store.journal.showsBanner },
+                set: { value in store.change { $0.showLandscape = value } }
+            ))
+            if store.journal.showsBanner {
+                NavigationLink {
+                    LandscapeList()
+                } label: {
+                    LandscapeRow(scene: store.journal.selectedScene)
+                }
+            }
+        } header: {
+            Text("Today Banner").textCase(nil)
+        } footer: {
+            Text("The scene changes with the time of day. Hiding it also hides the greeting.")
         }
+    }
+}
+
+private struct LandscapeRow: View {
+    @EnvironmentObject private var store: Store
+    let scene: Landscape
+
+    var body: some View {
+        HStack(spacing: 12) {
+            LandscapeImage(scene: scene, now: store.now)
+                .frame(width: 88)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            Text(scene.title)
+        }
+    }
+}
+
+private struct LandscapeList: View {
+    @EnvironmentObject private var store: Store
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List(Landscapes.shared.choices, id: \.key) { scene in
+            let selected = store.journal.selectedScene.key == scene.key
+            Button {
+                if store.change({ $0.landscape = scene.key }) { dismiss() }
+            } label: {
+                HStack {
+                    LandscapeRow(scene: scene).foregroundStyle(.primary)
+                    Spacer()
+                    if selected { Image(systemName: "checkmark").accessibilityHidden(true) }
+                }
+            }
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+        .navigationTitle("Choose Landscape")
+        .inlineTitle()
     }
 }

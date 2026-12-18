@@ -9,6 +9,7 @@ scratch="$(mktemp -d)"
 app="$scratch/DearDecemberSmoke.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$base/ios/Images/"*.png "$app/Contents/Resources/"
+cp "$base"/ios/Images.xcassets/scene_*.imageset/*.jpg "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
