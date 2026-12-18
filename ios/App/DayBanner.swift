@@ -32,6 +32,7 @@ struct LandscapeImage: View {
 
 struct DayBanner: View {
     @EnvironmentObject private var store: Store
+    @Environment(\.colorScheme) private var scheme
     let date: Date
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
@@ -39,13 +40,20 @@ struct DayBanner: View {
         let hour = Calendar.local.component(.hour, from: store.now)
         let words = store.dailyBanner.greeting(hour: Int32(hour), name: store.journal.name)
         let night = words.period == "night"
-        let ink = night ? Color(red: 1, green: 0.961, blue: 0.859) : Color(red: 0.09, green: 0.247, blue: 0.2)
+        let dark = scheme == .dark
+        let ink = (dark || night) ? Color(red: 1, green: 0.961, blue: 0.859) : Color(red: 0.09, green: 0.247, blue: 0.2)
         let start = night ? Color(red: 0.071, green: 0.129, blue: 0.227) : Color(red: 1, green: 0.937, blue: 0.839)
         let middle = night ? Color(red: 0.078, green: 0.149, blue: 0.263) : start
 
         LandscapeImage(scene: store.selectedScene, now: store.now)
             .overlay {
-                LinearGradient(stops: [
+                let shade = Color(red: 0.045, green: 0.098, blue: 0.12)
+                LinearGradient(stops: dark ? [
+                    .init(color: shade.opacity(0.94), location: 0),
+                    .init(color: shade.opacity(0.80), location: 0.39),
+                    .init(color: shade.opacity(0.68), location: 0.53),
+                    .init(color: shade.opacity(0.12), location: 0.84)
+                ] : [
                     .init(color: start.opacity(night ? 0.90 : 0.933), location: 0),
                     .init(color: middle.opacity(night ? 0.592 : 0.667), location: night ? 0.41 : 0.39),
                     .init(color: middle.opacity(0), location: night ? 0.69 : 0.67)

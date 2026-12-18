@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -88,8 +89,12 @@ fun DayBanner(date: LocalDate, ui: ScreenState) {
     val daily = rememberDailyBanner(ui.today)
     val words = daily.greeting(hour, journal.name)
     val night = words.period == "night"
-    val ink = if (night) Color(0xfffff5db) else Color(0xff173f33)
-    val wash = if (night) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val ink = if (dark || night) Color(0xfffff5db) else Color(0xff173f33)
+    val wash = if (dark) {
+        Brush.horizontalGradient(0f to Color(0xf00b191f), .39f to Color(0xcc0b191f),
+            .53f to Color(0xad0b191f), .84f to Color(0x1f0b191f))
+    } else if (night) {
         Brush.horizontalGradient(0f to Color(0xe612213a), .41f to Color(0x97142643), .69f to Color(0x00142643))
     } else {
         Brush.horizontalGradient(0f to Color(0xeeffefd6), .39f to Color(0xaaffefd6), .67f to Color(0x00ffefd6))
