@@ -3,6 +3,8 @@ package app.deardecember
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -41,24 +43,44 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
     "monthly" -> "${p.value} of ${p.target} this month"
     else -> "${p.value} of ${p.target} ${g.unit}"
 }
-@Composable fun GoalRow(ui:ScreenState, g:Goal, action:Boolean=false){
-    val p = ui.journal.stats(g,ui.today)
-    Surface(shape=RoundedCornerShape(16.dp),modifier=wide) {
-        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
-            Row(Modifier.weight(1f).clickable { ui.push("detail:${g.id}") },verticalAlignment=Alignment.CenterVertically){
-                Art(g)
-                Column(Modifier.padding(horizontal=10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
-                    Text(g.title,fontWeight=FontWeight.SemiBold)
-                    Text(listOf(g.reminder,caption(g,p)).filter(String::isNotBlank).joinToString(" · "),style=MaterialTheme.typography.bodySmall)
-                    if(g.kind!="daily" && g.kind!="once") LinearProgressIndicator(progress={p.fraction.toFloat()},modifier=wide)
-                }
+@Composable
+fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false) {
+    val p = ui.journal.stats(g, ui.today)
+    val binary = g.habit || g.kind == "once"
+    val open = { ui.push("detail:${g.id}") }
+    Card(onClick = open, shape = RoundedCornerShape(16.dp), modifier = wide,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Row(Modifier.padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Art(g)
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(g.title, fontWeight = FontWeight.SemiBold)
+                Text(listOf(g.reminder, caption(g,p)).filter(String::isNotBlank).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall)
+                if (!binary) LinearProgressIndicator(progress = { p.fraction.toFloat() }, modifier = wide)
             }
-            if(action) {
-                val binary = g.habit || g.kind=="once"
-                FilledTonalButton({ ui.log(g) },contentPadding=PaddingValues(8.dp), enabled=!ui.store.busy){
-                    Text(if(binary) if(p.done) "Undo" else "Check" else if(g.kind=="project") "Steps" else "+ Log")
+            if (action && g.kind != "project" && (!p.done || binary)) {
+                val verb = when {
+                    p.done -> "Undo check-in"
+                    binary -> "Check in"
+                    else -> "Log activity"
                 }
-            }else TextButton({ui.push("detail:${g.id}")}){Text("View")}
+                IconButton({ ui.log(g) }, enabled = !ui.store.busy,
+                    modifier = Modifier.semantics { contentDescription = "$verb · ${g.title}" }) {
+                    val color = MaterialTheme.colorScheme.primary
+                    if (binary && !p.done) {
+                        Box(Modifier.size(32.dp).border(1.5.dp, color, CircleShape))
+                    } else {
+                        Box(Modifier.size(34.dp).background(color, RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center) {
+                            Icon(painterResource(if (p.done) R.drawable.ic_check else R.drawable.ic_plus),
+                                null, tint = MaterialTheme.colorScheme.onPrimary)
+                        }
+                    }
+                }
+            } else {
+                Icon(painterResource(R.drawable.ic_next), null)
+            }
         }
     }
 }
@@ -97,12 +119,16 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
         .asReversed().sortedByDescending{it.second.day}.take(count)
     if(rows.isEmpty())Text("No activity yet.",color=MaterialTheme.colorScheme.onSurfaceVariant)
     rows.forEach{(g,e)->
-        Surface(onClick={ui.open(g,e)},shape=RoundedCornerShape(16.dp),modifier=wide){
-            Column(Modifier.padding(14.dp)){
-                Text(g.title,fontWeight=FontWeight.SemiBold)
-                Text("${e.day} · "+if(g.kind in amounts)"${e.value.toPlainString()} ${g.unit}" else e.step.ifBlank{"Checked in"})
-                if(e.note.isNotBlank())Text(e.note)
-                Text("Edit activity",color=MaterialTheme.colorScheme.primary)
+        Card(onClick = { ui.open(g,e) }, shape = RoundedCornerShape(16.dp), modifier = wide,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Row(wide.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(g.title, fontWeight = FontWeight.SemiBold)
+                    Text("${e.day} · "+if(g.kind in amounts)"${e.value.toPlainString()} ${g.unit}" else e.step.ifBlank{"Checked in"},
+                        style = MaterialTheme.typography.bodySmall)
+                    if(e.note.isNotBlank())Text(e.note)
+                }
+                Icon(painterResource(R.drawable.ic_next), "Edit activity")
             }
         }
     }
