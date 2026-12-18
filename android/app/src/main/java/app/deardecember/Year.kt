@@ -68,12 +68,16 @@ import java.time.format.DateTimeFormatter
     board.chunked(3).forEach { row ->
         Row(wide,horizontalArrangement=Arrangement.spacedBy(6.dp)){
             row.forEach { b ->
-                val title=if(b.position==4)"Free" else j.find(b.goal)?.title ?: b.label.ifBlank{"+"}
+                val title=if(b.position==4)"Free" else j.find(b.goal)?.title ?: b.label
                 Surface(onClick={editing=b},enabled=b.position!=4,
                     shape=RoundedCornerShape(16.dp),
                     color=if(done[b.position])MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                     modifier=Modifier.weight(1f).heightIn(min=96.dp)){
-                    Text((if(done[b.position])"✓ " else "")+title,Modifier.padding(10.dp),style=MaterialTheme.typography.bodyMedium)
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (done[b.position]) Icon(painterResource(R.drawable.ic_check), "Completed", Modifier.size(20.dp))
+                        if (title.isBlank()) Icon(painterResource(R.drawable.ic_plus), "Add a square")
+                        else Text(title, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         }
@@ -150,7 +154,7 @@ import java.time.format.DateTimeFormatter
         Button({writing=true},wide){Text(if(j.letter.isBlank())"Write my letter" else "Edit my letter")}
         if(j.sealed && !open) TextButton({preview=!preview}){Text(if(preview)"Close preview" else "Preview opening day")}
     }
-    Section("December memories","+ Add"){ui.push("reflect")}
+    Section("December memories", "Add", icon = R.drawable.ic_plus){ui.push("reflect")}
     j.memories.asReversed().forEach { m ->
         Text("${m.title} · ${m.day}",style=MaterialTheme.typography.titleMedium)
         Text(m.note,fontFamily=FontFamily.Serif)

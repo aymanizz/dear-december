@@ -38,7 +38,7 @@ fun Today(ui: ScreenState) {
     Column(wide.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WeekStrip(day, today, entries) { dayNumber = it.toEpochDay() }
         val focus = if (past) day.format(DateTimeFormatter.ofPattern("EEEE")) + "’s focus" else "Today’s focus"
-        Section(focus, if (past) "" else "＋ Add goal") { ui.push("start") }
+        Section(focus, if (past) "" else "Add goal", icon = R.drawable.ic_plus) { ui.push("start") }
         if (list.isEmpty()) Text(if (past) "No active goals on this date." else "Start a goal or restore one from My goals.")
         list.take(if (expanded) list.size else 4).forEach { goal ->
             key(goal.id, day) { GoalRow(ui, goal, action = true, day = day) }

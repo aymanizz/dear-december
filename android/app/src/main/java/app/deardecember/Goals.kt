@@ -3,7 +3,6 @@ package app.deardecember
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,10 +13,16 @@ import androidx.compose.ui.unit.*
 import app.deardecember.core.*
 import java.time.*
 
-@Composable fun Section(title: String, link: String="", onClick:()->Unit = {}) {
+@Composable fun Section(title: String, link: String="", icon: Int? = null, onClick:()->Unit = {}) {
     Row(wide,verticalAlignment=Alignment.CenterVertically){
         Text(title, Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
-        if(link.isNotEmpty()) TextButton(onClick){Text(link)}
+        if (link.isNotEmpty()) TextButton(onClick) {
+            if (icon != null) {
+                Icon(painterResource(icon), null, Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(link)
+        }
     }
 }
 
@@ -61,7 +66,7 @@ fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false, day: LocalDate = 
                 if (!binary) LinearProgressIndicator(progress = { p.fraction.toFloat() }, modifier = wide)
             }
             if (action && g.kind == "project") {
-                IconButton({ checklist = true }) { Icon(painterResource(R.drawable.ic_check), "Checklist · ${g.title}") }
+                IconButton({ checklist = true }) { Icon(painterResource(R.drawable.ic_checklist), "Checklist · ${g.title}") }
             } else if (action && !priorOnce && (!p.done || binary)) {
                 val verb = when {
                     p.done -> "Undo check-in"
@@ -72,7 +77,7 @@ fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false, day: LocalDate = 
                     modifier = Modifier.semantics { contentDescription = "$verb · ${g.title}" }) {
                     val color = MaterialTheme.colorScheme.primary
                     if (binary && !p.done) {
-                        Box(Modifier.size(32.dp).border(1.5.dp, color, CircleShape))
+                        Icon(painterResource(R.drawable.ic_circle), null, Modifier.size(36.dp), tint = color)
                     } else {
                         Box(Modifier.size(34.dp).background(color, RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center) {
@@ -166,7 +171,11 @@ fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false, day: LocalDate = 
     heading(day.toString())
     Activities(ui,ui.journal.goals,day)
     ui.journal.goals.filter{it.kind!="project" && !it.upcoming(ui.today)}.forEach { g ->
-        OutlinedButton({ui.open(g,day=day)},wide){Text("+ ${g.title}")}
+        OutlinedButton({ui.open(g,day=day)},wide) {
+            Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(g.title)
+        }
     }
 }
 @Composable fun Details(ui:ScreenState){

@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import java.time.*
 import java.math.BigDecimal
@@ -129,7 +130,11 @@ val wide = Modifier.fillMaxWidth()
             if (progress.pace.isNotBlank()) Text("Aim for ${progress.pace} ${g.unit} per ${g.period} by ${g.deadline}.")
         }
     }
-    TextButton({ options = !options }) { Text(if (options) "Fewer options ↑" else "More options ↓") }
+    TextButton({ options = !options }) {
+        Text(if (options) "Fewer options" else "More options")
+        Spacer(Modifier.width(4.dp))
+        Icon(painterResource(if (options) R.drawable.ic_collapse else R.drawable.ic_expand), null)
+    }
     if (options) {
         Pick("Category",g.category,categories.associateWith { it }){ g=g.copy(category=it) }
         if (g.kind !in schedules && g.kind!="limit") DateButton("Finish by",g.deadline,maxOf(g.created,ui.today)){ g=g.copy(deadline=it) }
