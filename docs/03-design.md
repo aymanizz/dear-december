@@ -64,7 +64,7 @@ Use [Apple accessibility guidance](https://developer.apple.com/design/human-inte
 
 ## Native review revision · 18 December
 
-Today retains the lakeside illustration. The date and two-line greeting sit inside its upper left corner. The original paper texture shows through warm morning light from 05:00, a blue afternoon sky from noon and rose evening light from 17:00. At 21:00 a crescent moon, stars and lit cabin windows appear. The local app clock controls the light, even while looking back. The selected date controls the heading and daily variation.
+Today uses the seven illustrated landscapes. Preferences → Shuffle selects a different landscape each day. Turning Shuffle off keeps the current scene. Selecting a fixed landscape turns Shuffle off. The selected date affects the date label and journal only. The local app clock sets morning at 05:00, noon at 12:00, evening at 17:00 and night at 21:00. A single local record holds the day, landscape key and four random greeting choices. Each new day replaces that record. Changing weeks, switching tabs or restarting within the day preserves the choices.
 
 Use the calendar control above the week to jump to a day or move one week at a time. Only the day number gets the selection circle. Previous activity appears inline and Today returns to the current date. The tab name stays familiar. The illustrated letter card keeps its supporting text and the empty log explains the first action.
 

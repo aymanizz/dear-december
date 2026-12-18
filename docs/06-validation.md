@@ -47,7 +47,7 @@ The Apple host harness changes application state programmatically. It does not t
 
 Both apps include first-run suggestions and plan review, Today, Goals, My year, Insights and Letter. The shared planner supports daily, weekly and monthly check-ins, quantity targets, limits, measurements, projects, one-offs and linked amounts. Native screens handle pinning, reminders, goal relationships, dated corrections, yearly views, reflection and letter writing. Journals remain local. Google Sheets publishing and encrypted Drive backup are specified separately and have no active connections.
 
-Use T01–06 to verify each interaction, especially ambiguous wishes, relationship edits, calendar boundaries, notification delivery, large text and screen readers. The current rules use Monday weeks and pattern-based English suggestions. The local files hold a current letter and board. Database migration, multi-year retention and integration tests T07–09 remain release work. Build commands are in the platform READMEs.
+Use T01–06 to verify each interaction, especially ambiguous wishes, relationship edits, calendar boundaries, notification delivery, large text and screen readers. The current rules use Monday weeks and pattern-based English suggestions. The local files hold a current letter, a read-only letter archive and a board. Database migration, multi-year retention and integration tests T07–09 remain release work. Build commands are in the platform READMEs.
 
 ## Android emulator walkthrough
 
@@ -103,3 +103,7 @@ The latest Android review build passed 9 app tests and 14 shared JVM tests. Isol
 The iPhone simulator build passed 5 hosted integration tests. Six editors use Cancel and Done in the top toolbar. Preferences, details, history and celebration use Close. The tests cover data and planning logic. Interactive sheet review remains manual. See [Apple’s sheet guidance](https://developer.apple.com/design/human-interface-guidelines/sheets).
 
 For routine regression checks use unit tests, compiler diagnostics, package metadata and concise text reports. Reserve screenshot capture for explicit visual review requests.
+
+## Seasonal update
+
+The shared JVM suite passed 19 tests, Android passed 16 local tests and the iOS simulator passed 12 hosted tests. Cases include daily selection recovery and rotation, December planning defaults, focus ordering after logging and undo, sealed-letter transitions, archive persistence and reminder eligibility. The SDK-free adapter run repeats Android cases. No screenshots were used. Delivery on a live 1 December and visual effects remain manual checks.

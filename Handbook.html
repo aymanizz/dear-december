@@ -215,8 +215,10 @@ v1.</td>
 <li><strong>F12 · Focus.</strong> Rank by due or overdue, scheduled,
 pinned and recent, then stable creation order. Show four, count hidden
 actions and expose Show all. Surface imminent hidden reminders in a
-single accessible summary. Keep completed rows stable during check-off.
-Unpinning preserves the goal.</li>
+single accessible summary. Place goals with activity on the selected day
+and completed goals after outstanding items, preserving priority within
+both groups. Undo and corrections recalculate the order. Unpinning
+preserves the goal.</li>
 <li><strong>F13 · Activity.</strong> One tap for binary events. Amount
 entry accepts date, optional note or book title, and shows affected
 totals before saving. Block future dates. Backdating before tracking
@@ -255,12 +257,12 @@ eligible days. Suppress comparisons until there are two complete
 comparable windows. Present one dismissible observation with an action.
 Show underlying date range and counts. Never present a forecast as
 guaranteed.</li>
-<li><strong>F19 · Letter.</strong> Save drafts locally. Seal for 31
-December with an explicit edit path and an opening-day preview clearly
-labelled as such. On the first eligible open, show the letter plus saved
-celebrations and monthly reflections. Reward once per completion
-episode. Memories remain editable after a correction. Keep past years
-readable.</li>
+<li><strong>F19 · Letter.</strong> Show the opening date and ask for
+confirmation before sealing. Sealed letters stay unreadable and cannot
+be edited in the app until 1 December of their delivery year. Opening is
+explicit. Save a read-only copy in the archive before offering a new
+draft. A late opening is still eligible. Closing the letter or
+relaunching never removes the archive.</li>
 <li><strong>F20 · Settings.</strong> Name optional. Appearance follows
 system by default. Manual light/dark choices persist. Manage reminders,
 week start, export, backup and replay separately. Local erasure requires
@@ -272,10 +274,11 @@ normative. Each has its own settings state and test cases.</li>
 <h2 id="planning-ahead-and-testing-dates">Planning ahead and testing
 dates</h2>
 <ul>
-<li>When reviewing a goal without activity, choose the current year or
-the next year. A next-year goal appears in Goals, starts on 1 January
-and stays out of the active agenda and reminder queue until then.
-Existing journal entries keep their dates.</li>
+<li>Default new goals to the current year from January through November
+and to next year throughout December. When reviewing a goal without
+activity, allow either year. A next-year goal appears in Goals, starts
+on 1 January and stays out of the active agenda and reminder queue until
+then. Existing journal entries keep their dates.</li>
 <li>In a debug build open the profile settings and choose Debug clock.
 Set a local date and time. The clock continues to advance and the offset
 persists across restarts. Reset to device time removes the offset.
@@ -285,6 +288,26 @@ activities and letters persist after resetting the clock. Use a
 disposable device for year-end tests involving sealed letters or
 reminders. The operating system controls actual notification
 delivery.</li>
+</ul>
+<h2 id="december-rollover">December rollover</h2>
+<ul>
+<li>Sealing a letter in December schedules it for 1 December of the next
+year. A letter sealed in November opens from 1 December of the same
+year. The date shown at confirmation controls delivery.</li>
+<li>Today offers a planning shortcut during December until a nonarchived
+goal exists for next year. Preferences includes an optional local
+reminder for 09:00 on 1 December. It needs notification permission.
+Android delivery is inexact. iOS schedules the next occurrence and
+refreshes on launch or foregrounding. A simulated clock suppresses the
+real planning alert.</li>
+<li>The letter lock is enforced by the app. It does not encrypt the
+journal or protect it from someone with access to the debug clock.
+Opening a letter while testing archives it permanently even when the
+clock is reset.</li>
+<li>Old iOS letters keep the delivery year of their saved deadline. Old
+Android files did not store a sealing date. The first upgrade infers the
+year from the journal modification date, which can differ from the year
+of sealing.</li>
 </ul>
 </section><section id="part2"><div class="cap">03 / Design system</div><h1 id="interaction-design-and-design-system">Interaction design and
 design system</h1>
@@ -485,13 +508,15 @@ accessibility defaults</a> to validate implementation on each
 platform.</p>
 <h2 id="native-review-revision--18-december">Native review revision · 18
 December</h2>
-<p>Today retains the lakeside illustration. The date and two-line
-greeting sit inside its upper left corner. The original paper texture
-shows through warm morning light from 05:00, a blue afternoon sky from
-noon and rose evening light from 17:00. At 21:00 a crescent moon, stars
-and lit cabin windows appear. The local app clock controls the light,
-even while looking back. The selected date controls the heading and
-daily variation.</p>
+<p>Today uses the seven illustrated landscapes. Preferences → Shuffle
+selects a different landscape each day. Turning Shuffle off keeps the
+current scene. Selecting a fixed landscape turns Shuffle off. The
+selected date affects the date label and journal only. The local app
+clock sets morning at 05:00, noon at 12:00, evening at 17:00 and night
+at 21:00. A single local record holds the day, landscape key and four
+random greeting choices. Each new day replaces that record. Changing
+weeks, switching tabs or restarting within the day preserves the
+choices.</p>
 <p>Use the calendar control above the week to jump to a day or move one
 week at a time. Only the day number gets the selection circle. Previous
 activity appears inline and Today returns to the current date. The tab
@@ -1117,10 +1142,10 @@ no active connections.</p>
 <p>Use T01–06 to verify each interaction, especially ambiguous wishes,
 relationship edits, calendar boundaries, notification delivery, large
 text and screen readers. The current rules use Monday weeks and
-pattern-based English suggestions. The local files hold a current letter
-and board. Database migration, multi-year retention and integration
-tests T07–09 remain release work. Build commands are in the platform
-READMEs.</p>
+pattern-based English suggestions. The local files hold a current
+letter, a read-only letter archive and a board. Database migration,
+multi-year retention and integration tests T07–09 remain release work.
+Build commands are in the platform READMEs.</p>
 <h2 id="android-emulator-walkthrough">Android emulator walkthrough</h2>
 <p>Captured on Android 11 (API 30, ARM64, 720 × 1520). The debug APK
 installed on a clean virtual device. Selecting the running example
@@ -1293,6 +1318,14 @@ sheet guidance</a>.</p>
 <p>For routine regression checks use unit tests, compiler diagnostics,
 package metadata and concise text reports. Reserve screenshot capture
 for explicit visual review requests.</p>
+<h2 id="seasonal-update">Seasonal update</h2>
+<p>The shared JVM suite passed 19 tests, Android passed 16 local tests
+and the iOS simulator passed 12 hosted tests. Cases include daily
+selection recovery and rotation, December planning defaults, focus
+ordering after logging and undo, sealed-letter transitions, archive
+persistence and reminder eligibility. The SDK-free adapter run repeats
+Android cases. No screenshots were used. Delivery on a live 1 December
+and visual effects remain manual checks.</p>
 </section><section id="part6"><div class="cap">07 / Native decision</div><h1 id="adr-001--native-presentation-with-a-shared-domain">ADR 001 ·
 Native presentation with a shared domain</h1>
 <p><strong>Status</strong> — Accepted and implemented in the starters.

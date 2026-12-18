@@ -24,10 +24,10 @@ Try Run 250 miles, save 4 miles, and open History from Today. Select the activit
 
 - First-run suggestions, daily and recurring check-ins, amounts and session counts, limits, measurements, projects, one-offs and dependent goals. Under More options choose a category, deadline, related goal, time and reward. Contributions use the same unit and one level of nesting.
 - Today shows a ranked agenda, week strip and recent logs. Goals groups by category, handles pins, pausing and archive. Tap a goal name to view or change its plan. My year contains pixels, bingo and deadlines.
-- Insights provides activity comparisons and pace controls. Letter supports drafts, sealing, opening-day preview, editable memories and monthly reflection. The profile button controls name, theme and onboarding replay.
+- Insights provides activity comparisons and pace controls. Letter supports drafts, sealing, December opening and a read-only archive, editable memories and monthly reflection. The profile button controls name, theme and onboarding replay.
 - iOS local reminders request permission on first opt-in. A bounded queue schedules up to 32 occurrences per goal and 60 notifications in total, replenished when the app reopens or an activity changes. Reminders use generic text. No notifications are scheduled by the macOS smoke host.
 
-Verify actual delivery, accessibility, foreground and background calendar transitions and dark mode on a physical iPhone. The app stores one current letter and one bingo board. Native app signing, store release configuration, Google Sheets and encrypted Drive backup remain outside this implementation.
+Verify actual delivery, accessibility, foreground and background calendar transitions and dark mode on a physical iPhone. The app stores one current letter, archived letters and one bingo board. Native app signing, store release configuration, Google Sheets and encrypted Drive backup remain outside this implementation.
 
 On Apple Silicon, ../verification/apple-host.sh runs the real bridge cases without an iOS simulator. macOS tests do not validate iOS file protection or device signing.
 
