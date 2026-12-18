@@ -69,3 +69,9 @@ Today retains the lakeside illustration. The date and two-line greeting sit insi
 Use the calendar control above the week to jump to a day or move one week at a time. Only the day number gets the selection circle. Previous activity appears inline and Today returns to the current date. The tab name stays familiar. The illustrated letter card keeps its supporting text and the empty log explains the first action.
 
 Phones use portrait. Larger windows retain rotation. SwiftUI presents paired columns at tablet widths. Compose centres a reading column up to 680 dp. The banner uses the full column width. The title, navigation icon, profile action, controls and surfaces use native conventions. Android uses [Material 3 segmented buttons](https://developer.android.com/develop/ui/compose/components/segmented-button) for short mutually exclusive choices and [Material date pickers](https://developer.android.com/develop/ui/compose/components/datepickers) for calendar selection.
+
+## Goal icons
+
+Open a suggested plan or edit an existing goal. Choose Goal Icon on iOS or Change beside Goal icon on Android. The picker offers 20 labelled illustrations, shows the current selection and includes a shortcut to the suggestion for the current goal title. Selecting an icon returns to the draft. Confirm the plan to save or cancel to leave the goal unchanged.
+
+The shared GoalIcons catalogue uses stable keys in the local journal. Existing Android goals without a choice retain title-based suggestions. iOS retains the original saved artwork. Custom choices survive title changes. Both native builds use the same PNG artwork generated from the SVG sources in shared.
