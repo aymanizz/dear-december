@@ -34,7 +34,7 @@ fun Today(ui: ScreenState) {
         Planner.priority(it.id in j.pins, if (it.kind in schedules) "" else it.deadline.toString(), it.reminder, day.toString())
     }
     BackHandler(past && ui.logging == null) { dayNumber = today.toEpochDay() }
-    DayBanner(day, ui.now.hour, j.name.takeIf { it.isNotBlank() })
+    if (j.showLandscape) DayBanner(day, ui.now.hour, j)
     Column(wide.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WeekStrip(day, today, entries) { dayNumber = it.toEpochDay() }
         val focus = if (past) day.format(DateTimeFormatter.ofPattern("EEEE")) + "’s focus" else "Today’s focus"

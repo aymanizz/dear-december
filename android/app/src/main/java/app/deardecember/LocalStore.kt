@@ -16,6 +16,7 @@ private fun JSONObject.strings(k: String) = optJSONArray(k)?.let { a -> List(a.l
 
 private fun Journal.encode() = JSONObject().put("version", 1).put("started", started)
     .put("name", name).put("theme", theme).put("pins", JSONArray(pins))
+    .put("landscape", landscape).put("showLandscape", showLandscape)
     .put("letter", letter).put("sealed", sealed)
     .put("memories", JSONArray(memories.map {
         JSONObject().put("title", it.title).put("note", it.note).put("day", it.day)
@@ -57,7 +58,9 @@ internal fun decode(data: JSONObject): Journal {
         }.orEmpty(),
         data.optJSONArray("board")?.objects()?.map {
             Square(it.getInt("position"), it.getString("goal"), it.getString("label"), it.getBoolean("checked"))
-        }.orEmpty())
+        }.orEmpty(),
+        landscape = data.optString("landscape").takeIf { it.isNotBlank() },
+        showLandscape = data.optBoolean("showLandscape", true))
 }
 
 class LocalStore(app: Application) : AndroidViewModel(app) {
@@ -100,9 +103,11 @@ class LocalStore(app: Application) : AndroidViewModel(app) {
     // Apply preferences immediately. Queued edits read the latest journal after
     // taking the lock, so typing cannot overwrite a recently saved activity.
     private var preferenceRevision = 0L
-    fun preferences(name: String? = null, theme: String? = null) {
+    fun preferences(name: String? = null, theme: String? = null,
+                    landscape: String? = null, showLandscape: Boolean? = null) {
         val current = data ?: return
-        data = current.copy(name = name?.take(24) ?: current.name, theme = theme ?: current.theme)
+        data = current.copy(name = name?.take(24) ?: current.name, theme = theme ?: current.theme,
+            landscape = landscape ?: current.landscape, showLandscape = showLandscape ?: current.showLandscape)
         val revision = ++preferenceRevision
         error = ""
         viewModelScope.launch {
@@ -123,7 +128,9 @@ class LocalStore(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 writes.withLock {
-                    fun withPreferences() = data?.let { next.copy(name = it.name, theme = it.theme) } ?: next
+                    fun withPreferences() = data?.let { next.copy(
+                        name = it.name, theme = it.theme, landscape = it.landscape, showLandscape = it.showLandscape
+                    ) } ?: next
                     write(withPreferences())
                     data = withPreferences()
                 }

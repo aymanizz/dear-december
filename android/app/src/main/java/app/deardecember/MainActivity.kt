@@ -68,7 +68,7 @@ private val full = Modifier.fillMaxWidth()
 internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
     ?.takeIf { it.signum() > 0 && it.scale() in 0..4 && it.precision() <= 12 }
 @Composable internal fun heading(text: String) = Text(text, style = MaterialTheme.typography.headlineMedium)
-@Composable internal fun hero() = Image(painterResource(R.drawable.landscape), null,
+@Composable internal fun hero(journal: Journal, hour: Int) = Image(painterResource(sceneDrawable(journal.landscape, hour)), null,
     full.aspectRatio(1.8f).clip(RoundedCornerShape(20.dp)), contentScale = ContentScale.Crop)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,7 +108,7 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
             .padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (page) {
                 "start" -> {
-                    hero()
+                    if (journal.showLandscape) hero(journal, ui.now.hour)
                     heading("What would you love to do this year?")
                     Text("Start with one wish. We’ll help you turn it into a plan you can change along the way.")
                     OutlinedTextField(ui.wish, { ui.wish = it.take(90) }, full,
