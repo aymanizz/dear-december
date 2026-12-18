@@ -5,11 +5,12 @@ kotlin {
     sourceSets {
         main {
             kotlin.srcDir("../android/app/src/main/java")
-            kotlin.include("app/deardecember/Domain.kt")
+            kotlin.include("app/deardecember/Domain.kt", "app/deardecember/Letters.kt", "app/deardecember/Planning.kt")
         }
         test {
             kotlin.srcDir("../android/app/src/test/java")
-            kotlin.include("app/deardecember/DomainTest.kt", "app/deardecember/PlannerBridgeTest.kt")
+            kotlin.include("app/deardecember/DomainTest.kt", "app/deardecember/PlannerBridgeTest.kt",
+                "app/deardecember/LettersTest.kt", "app/deardecember/PlanningTest.kt")
         }
     }
 }
