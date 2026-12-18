@@ -7,15 +7,37 @@ class BannerTest {
         for ((period, hours) in mapOf("morning" to 5..11, "afternoon" to 12..16, "evening" to 17..20)) {
             for (h in hours) assertEquals(period, Banner(h, 1, null).period)
         }
-        for (h in (21..23) + (0..4)) assertEquals("night", Banner(h, 366, null).period)
+        for (h in (21..23) + (0..4)) assertEquals("night", Banner(h, 1, null).period)
     }
 
-    @Test fun stableDailyVariation() {
-        for (hour in listOf(7, 13, 18, 23)) {
-            assertNotEquals(Banner(hour, 5, "").accent, Banner(hour, 6, " ").accent)
-            assertEquals(Banner(hour, 6, null).accent, Banner(hour, 6, "").accent)
+    @Test fun dailySelectionSurvivesRelaunchAndRotatesAtMidnight() {
+        val first = DailyBanner("2026-12-31", null)
+        val restart = DailyBanner("2026-12-31", first.encoded)
+        val next = DailyBanner("2027-01-01", first.encoded)
+        assertEquals(first.encoded, restart.encoded)
+        assertNotEquals(first.landscape("shuffle").key, next.landscape("shuffle").key)
+        assertEquals("japanese_garden", first.landscape("japanese_garden").key)
+        for (hour in 0..23) {
+            val words = first.greeting(hour, "Alex")
+            assertEquals(words.accent, restart.greeting(hour, "Alex").accent)
+            assertNotEquals(words.accent, next.greeting(hour, "Alex").accent)
         }
-        assertEquals("Alex", Banner(7, 2, "  Alex ").accent)
+        assertEquals(first.greeting(5,null).accent,first.greeting(11,null).accent)
+        assertEquals(first.greeting(0,null).accent,first.greeting(23,null).accent)
+    }
+
+    @Test fun invalidCacheRecoversAndNameIsNeverStored() {
+        val day = DailyBanner("2026-12-18","2026-12-18|invalid|xxxx")
+        assertEquals(3, day.encoded.split('|').size)
+        val fixed = DailyBanner("2026-12-18", "2026-12-18|coastal_escape|3333")
+        assertEquals("Alex",fixed.greeting(8," Alex ").accent)
+        assertFalse("Alex" in fixed.encoded)
+    }
+
+    @Test fun decemberPlansForNextYear() {
+        assertEquals(2026, Season.planningYear(2026,11))
+        assertEquals(2027, Season.planningYear(2026,12))
+        assertEquals(2027, Season.planningYear(2027,1))
     }
 
     @Test fun landscapeDefaultsAndAllTransitions() {
