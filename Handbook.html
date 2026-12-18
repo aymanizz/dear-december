@@ -543,6 +543,19 @@ Existing Android goals without a choice retain title-based suggestions.
 iOS retains the original saved artwork. Custom choices survive title
 changes. Both native builds use the same PNG artwork generated from the
 SVG sources in shared.</p>
+<h2 id="navigation-and-dark-appearance">Navigation and dark
+appearance</h2>
+<p>Android uses <a
+href="https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md">Material
+motion patterns</a>. Switching tabs fades the old content out before the
+new page fades in and scales from 96%. Nested pages shift 30 dp along
+the horizontal axis, reversing on Back and mirroring in right-to-left
+layouts. Transitions last 300 ms at normal animation speed. Each
+outgoing page keeps its original goal or date until the animation
+ends.</p>
+<p>In dark appearance both apps use a deep slate overlay and warm white
+type at every hour. The overlay fades to 12% near the right edge. Light
+appearance and the underlying illustrations remain unchanged.</p>
 <h2>Colour samples</h2><div class="samples"><div class="card" style="background:#F6F7F4;color:#192720"><strong>iOS light</strong><div style="background:#FFFFFF">Run 250 miles<br><small style="color:#56675E">4 of 250 miles</small></div><div style="background:#F6E9D4">December letter</div><div style="background:#17644A;color:#FFFFFF">Save activity</div></div><div class="card" style="background:#F9FAF3;color:#19201C"><strong>Android light</strong><div style="background:#EEF2E9">Run 250 miles<br><small style="color:#4D5D54">4 of 250 miles</small></div><div style="background:#F6E9D4">December letter</div><div style="background:#216A4D;color:#FFFFFF">Save activity</div></div><div class="card" style="background:#101913;color:#F0F5EF"><strong>Dark</strong><div style="background:#1C2921">Run 250 miles<br><small style="color:#BBCBC0">4 of 250 miles</small></div><div style="background:#402F22">December letter</div><div style="background:#9EDBB8;color:#133424">Save activity</div></div></div><p>Component samples use the shared token values. The screenshots above remain the original V4 light references.</p></section><section id="part3"><div class="cap">04 / Architecture</div><h1 id="technical-specification">Technical specification</h1>
 <h2 id="implemented-architecture">Implemented architecture</h2>
 <p>A single Gradle build includes the Android app and Kotlin

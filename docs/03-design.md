@@ -75,3 +75,9 @@ Phones use portrait. Larger windows retain rotation. SwiftUI presents paired col
 Open a suggested plan or edit an existing goal. Choose Goal Icon on iOS or Change beside Goal icon on Android. The picker offers 20 labelled illustrations, shows the current selection and includes a shortcut to the suggestion for the current goal title. Selecting an icon returns to the draft. Confirm the plan to save or cancel to leave the goal unchanged.
 
 The shared GoalIcons catalogue uses stable keys in the local journal. Existing Android goals without a choice retain title-based suggestions. iOS retains the original saved artwork. Custom choices survive title changes. Both native builds use the same PNG artwork generated from the SVG sources in shared.
+
+## Navigation and dark appearance
+
+Android uses [Material motion patterns](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md). Switching tabs fades the old content out before the new page fades in and scales from 96%. Nested pages shift 30 dp along the horizontal axis, reversing on Back and mirroring in right-to-left layouts. Transitions last 300 ms at normal animation speed. Each outgoing page keeps its original goal or date until the animation ends.
+
+In dark appearance both apps use a deep slate overlay and warm white type at every hour. The overlay fades to 12% near the right edge. Light appearance and the underlying illustrations remain unchanged.
