@@ -190,6 +190,12 @@ struct LogRow:View {
 struct Today:View {
     @EnvironmentObject var m:Store
     @State var expanded=false
+    var letterHint: String {
+        if let date = m.journal.sealed {
+            return date <= m.now ? "Your letter has arrived." : "Sealed until 31 December"
+        }
+        return "What do you hope to remember?"
+    }
     var body:some View {
         let goals=m.goals.filter{!$0.paused}.sorted{m.rank($0)>m.rank($1)}
         ScrollView {
@@ -204,12 +210,25 @@ struct Today:View {
                 }
                 Week()
                 HStack { Text("Today’s focus").font(.title2.bold()); Spacer(); Button("+ New goal"){ m.welcome = true } }
-                if goals.isEmpty { Text("Start a goal or resume one from Goals.") }
+                if goals.isEmpty { Text("Start a goal or restore one from My goals.") }
                 ForEach(Array(goals.prefix(expanded ? goals.count:4))) { g in GoalRow(g:g).padding().background(.background,in:RoundedRectangle(cornerRadius:16)) }
                 if goals.count>4 { Button(expanded ? "Show less":"Show all \(goals.count)"){expanded.toggle()} }
+                if let first = goals.first, goals.count == 1, !m.logs.contains(where: { $0.activity.day == Activity.key(m.now) }) {
+                    Text(first.kind.binary ? "Tap the circle to check in. Tap the goal name for details." : first.kind == .project ? "Tap the checklist to complete a step. Tap the goal name for details." : "Tap + to record progress. Tap the goal name for details.")
+                        .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+                }
                 HStack { Text("Logged today").font(.headline);Spacer();Button("History"){m.open(.history(nil))} }
                 ForEach(m.logs.filter{$0.activity.day == Activity.key(m.now)}.prefix(3)) { LogRow(item:$0) }
-                Button { m.tab=4 } label:{HStack { Text("Your December letter");Spacer();Art(name:"envelope") }.padding().background(Color.orange.opacity(0.13),in:RoundedRectangle(cornerRadius:16))}
+                Button { m.tab=4 } label: {
+                    HStack {
+                        VStack(alignment:.leading,spacing:5) {
+                            Text("Your December letter").font(.headline)
+                            Text(letterHint).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Art(name:"envelope")
+                    }.padding().background(Color.orange.opacity(0.13),in:RoundedRectangle(cornerRadius:16))
+                }.buttonStyle(.plain)
             }.padding().frame(maxWidth:600)
         }.background(Color.canvas)
     }
