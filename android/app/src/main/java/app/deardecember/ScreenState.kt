@@ -13,7 +13,10 @@ val categories = listOf("Personal","Health","Home","Creative","Work","Social")
 
 class ScreenState(val store: LocalStore) {
     val journal get() = store.data!!
-    var today by mutableStateOf(LocalDate.now())
+    var now by mutableStateOf(appNow(store.getApplication()).toLocalDateTime())
+        private set
+    val today: LocalDate get() = now.toLocalDate()
+    fun refreshClock() { now = appNow(store.getApplication()).toLocalDateTime() }
     var tab by mutableIntStateOf(0)
     val notices = SnackbarHostState()
     val stack = mutableStateListOf<String>()
