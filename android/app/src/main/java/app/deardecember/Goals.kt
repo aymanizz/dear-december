@@ -103,18 +103,19 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
     Section("In focus",if(manage)"Done" else "Manage"){manage=!manage}
     if(manage){
         Text("Choose up to three goals.")
-        j.goals.filter { it.active(ui.today) }.forEach { g ->
+        j.goals.filter { it.active(ui.today) && !it.upcoming(ui.today) }.forEach { g ->
             Row(verticalAlignment=Alignment.CenterVertically){
                 val on=g.id in j.pins
                 Checkbox(on, { ui.store.save(j.copy(pins=if(on)j.pins-g.id else j.pins+g.id)) }, enabled=on || j.pins.size<3)
                 Text(g.title)
             }
         }
-    }else j.pins.mapNotNull(j::find).filter{it.active(ui.today)}.forEach { GoalRow(ui,it) }
+    }else j.pins.mapNotNull(j::find).filter{it.active(ui.today) && !it.upcoming(ui.today)}.forEach { GoalRow(ui,it) }
     Section("All goals","History"){ui.push("history")}
     val groups=j.goals.groupBy{when{
         it.archived -> "Archived"
         !it.active(ui.today) -> "Paused"
+        it.upcoming(ui.today) -> "Upcoming"
         j.stats(it,ui.today).done -> "Completed"
         else -> it.category
     }}
@@ -144,14 +145,14 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
 @Composable fun History(ui:ScreenState){
     heading("Activity history")
     val g=ui.journal.find(ui.key)
-    if(g!=null && g.kind!="project")Button({ui.open(g)}){Text("Add a past activity")}
+    if(g!=null && !g.upcoming(ui.today) && g.kind!="project")Button({ui.open(g)}){Text("Add a past activity")}
     Activities(ui,ui.journal.goals.filter{g==null || it.id==g.id || it.parent==g.id})
 }
 @Composable fun DayReview(ui:ScreenState){
     val day=LocalDate.parse(ui.key)
     heading(day.toString())
     Activities(ui,ui.journal.goals,day)
-    ui.journal.goals.filter{it.kind!="project"}.forEach { g ->
+    ui.journal.goals.filter{it.kind!="project" && !it.upcoming(ui.today)}.forEach { g ->
         OutlinedButton({ui.open(g,day=day)},wide){Text("+ ${g.title}")}
     }
 }
@@ -183,7 +184,7 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
             }
         }
     }
-    if(g.kind=="project")g.steps.forEach { step ->
+    if(g.upcoming(day)) Text("Starts ${g.created}") else if(g.kind=="project")g.steps.forEach { step ->
         val existing=g.entries.find { it.step==step }
         Row(verticalAlignment=Alignment.CenterVertically){
             Checkbox(existing!=null,{

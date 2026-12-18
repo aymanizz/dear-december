@@ -86,7 +86,7 @@ val wide = Modifier.fillMaxWidth()
     TextButton({ options = !options }) { Text(if (options) "Fewer options ↑" else "More options ↓") }
     if (options) {
         Pick("Category",g.category,categories.associateWith { it }){ g=g.copy(category=it) }
-        if (g.kind !in schedules && g.kind!="limit") DateButton("Finish by",g.deadline,ui.today){ g=g.copy(deadline=it) }
+        if (g.kind !in schedules && g.kind!="limit") DateButton("Finish by",g.deadline,maxOf(g.created,ui.today)){ g=g.copy(deadline=it) }
         if ((g.habit || g.kind=="target") && sources.isNotEmpty() && journal.goals.none { it.parent==g.id }) {
             Pick(if (g.habit) "Supports" else "Also count towards",g.parent,mapOf("" to "Standalone")+sources){ g=g.copy(parent=it) }
         }
@@ -126,7 +126,7 @@ val wide = Modifier.fillMaxWidth()
                 val goal = g.copy(title=g.title.trim(), target=t, unit=g.unit.trim(), initial=start ?: BigDecimal.ZERO,
                     steps=list, sessions=if(g.kind=="target") frequency ?: 0 else 0, pace="")
                 val next = if(edit) journal.replace(goal) else journal.copy(started=true,goals=journal.goals+goal,
-                    pins=(journal.pins+goal.id).take(3))
+                    pins=if(goal.upcoming(ui.today)) journal.pins else (journal.pins+goal.id).take(3))
                 ui.store.save(next){ if(edit) ui.back() else ui.home() }
             }
         }

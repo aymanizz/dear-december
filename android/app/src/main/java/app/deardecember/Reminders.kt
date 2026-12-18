@@ -13,9 +13,9 @@ class Reminders : BroadcastReceiver() {
         private const val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         fun schedule(context: Context, journal: Journal) {
             val alarm = context.getSystemService(AlarmManager::class.java) ?: return
-            val now = ZonedDateTime.now()
+            val now = appNow(context)
             val next = journal.goals.filter { it.reminder.isNotEmpty() && !it.archived }.map { g ->
-                val day = maxOf(now.toLocalDate(), g.paused.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) } ?: now.toLocalDate())
+                val day = maxOf(now.toLocalDate(), g.created, g.paused.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) } ?: now.toLocalDate())
                 val t = day.atTime(LocalTime.parse(g.reminder)).atZone(now.zone)
                 if (t > now) t else t.plusDays(1)
             }.minOrNull()
@@ -23,7 +23,7 @@ class Reminders : BroadcastReceiver() {
                 .putExtra("due", next?.toLocalDateTime()?.toString())
             val pending = PendingIntent.getBroadcast(context, 16, intent, flags)
             alarm.cancel(pending)
-            if (next != null) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), pending)
+            if (next != null) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis()+Duration.between(now,next).toMillis(), pending)
         }
     }
     override fun onReceive(context: Context, intent: Intent) {
@@ -35,9 +35,9 @@ class Reminders : BroadcastReceiver() {
                 schedule(context, journal)
                 if (intent.action != DUE) return@Thread
                 val due = LocalDateTime.parse(intent.getStringExtra("due") ?: return@Thread)
-                val day = LocalDate.now()
+                val day = appNow(context).toLocalDate()
                 if (day != due.toLocalDate() || journal.goals.none {
-                        it.active(day) && it.reminder == due.toLocalTime().toString() && !journal.stats(it, day).done
+                        it.active(day) && !it.upcoming(day) && it.reminder == due.toLocalTime().toString() && !journal.stats(it, day).done
                     }) return@Thread
                 val manager = context.getSystemService(NotificationManager::class.java) ?: return@Thread
                 manager.createNotificationChannel(NotificationChannel(CHANNEL, "Daily check-ins", NotificationManager.IMPORTANCE_DEFAULT))
