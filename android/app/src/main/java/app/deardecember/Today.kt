@@ -30,7 +30,7 @@ fun Today(ui: ScreenState) {
     var expanded by rememberSaveable(dayNumber) { mutableStateOf(false) }
     val entries = remember(j.goals) { j.goals.flatMap { it.entries }.map { it.day }.toSet() }
     val list = remember(j, day, today) { j.focus(day, today) }
-    BackHandler(past && ui.logging == null) { dayNumber = today.toEpochDay() }
+    BackHandler(past && ui.page == "home" && ui.tab == 0 && ui.logging == null) { dayNumber = today.toEpochDay() }
     if (j.showLandscape) DayBanner(day, ui)
     Column(wide.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WeekStrip(day, today, entries) { dayNumber = it.toEpochDay() }

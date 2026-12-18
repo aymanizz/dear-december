@@ -161,13 +161,13 @@ fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false, day: LocalDate = 
         }
     }
 }
-@Composable fun History(ui:ScreenState){
-    val g=ui.journal.find(ui.key)
+@Composable fun History(ui:ScreenState, routeKey:String){
+    val g=ui.journal.find(routeKey)
     if(g!=null && !g.upcoming(ui.today) && g.kind!="project")Button({ui.open(g)}){Text("Add a past activity")}
     Activities(ui,ui.journal.goals.filter{g==null || it.id==g.id || it.parent==g.id})
 }
-@Composable fun DayReview(ui:ScreenState){
-    val day=LocalDate.parse(ui.key)
+@Composable fun DayReview(ui:ScreenState, routeKey:String){
+    val day=LocalDate.parse(routeKey)
     heading(day.toString())
     Activities(ui,ui.journal.goals,day)
     ui.journal.goals.filter{it.kind!="project" && !it.upcoming(ui.today)}.forEach { g ->
@@ -178,9 +178,9 @@ fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false, day: LocalDate = 
         }
     }
 }
-@Composable fun Details(ui:ScreenState){
+@Composable fun Details(ui:ScreenState, routeKey:String){
     val j=ui.journal
-    val g=ui.selected
+    val g=ui.journal.find(routeKey) ?: return
     val day=ui.today
     val p=j.stats(g,day)
     var pause by remember { mutableStateOf(false) }

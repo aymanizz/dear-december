@@ -1,6 +1,9 @@
 package app.deardecember
 
 import android.os.Bundle
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import android.content.pm.ActivityInfo
 import androidx.activity.*
 import androidx.activity.compose.*
@@ -89,8 +92,9 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
     val page = ui.page
     val tabs = listOf("Today", "Goals", "My year", "Insights", "Letter")
     val symbols = listOf(R.drawable.nav_today,R.drawable.nav_goals,R.drawable.nav_year,R.drawable.nav_insights,R.drawable.nav_letter)
-    val scroll = rememberScrollState()
-    LaunchedEffect(page, ui.tab) { scroll.scrollTo(0) }
+    val destination = Destination(page, ui.key, ui.tab, ui.stack.size)
+    val offset = with(LocalDensity.current) { 30.dp.roundToPx() } *
+        if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     BackHandler(ui.stack.isNotEmpty()) { ui.back() }
     Scaffold(topBar = { AppHeader(ui) }, snackbarHost = { SnackbarHost(ui.notices) }, bottomBar = {
         if (page == "home") NavigationBar {
@@ -103,54 +107,15 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
             contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(scroll)
-            .padding(horizontal = if (page=="home" && ui.tab==0) 0.dp else 18.dp)
-            .padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            when (page) {
-                "start" -> {
-                    if (journal.showLandscape) hero(ui)
-                    heading("What would you love to do this year?")
-                    Text("Start with one wish. We’ll help you turn it into a plan you can change along the way.")
-                    OutlinedTextField(ui.wish, { ui.wish = it.take(90) }, full,
-                        label = { Text("This year, I want to…") }, singleLine = true)
-                    examples.indices.chunked(2).forEach { pair ->
-                        Row(full, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { i ->
-                                OutlinedButton(onClick = { ui.startPlan(examples[i]) },
-                                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                                    shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(6.dp)) {
-                                    Image(painterResource(pictures[i]), null, Modifier.size(28.dp))
-                                    Text(examples[i], Modifier.padding(start = 5.dp))
-                                }
-                            }
-                        }
-                    }
-                    Button({ ui.startPlan(ui.wish) }, full, enabled = ui.wish.isNotBlank()) { Text("Create my plan") }
-                    TextButton({ store.save(journal.copy(started = true)) { ui.home() } }, full) {
-                        Text(if (journal.started) "Back to Today" else "Skip for now")
-                    }
-                }
-                "clarify" -> {
-                    heading("How would you like to track reading?")
-                    Button({ ui.begin(ui.draft.copy(kind="target", unit="books", target=12.toBigDecimal())) }) { Text("Books completed") }
-                    OutlinedButton({ ui.begin(ui.draft.copy(kind="daily", unit="")) }) { Text("Daily reading habit") }
-                }
-                "plan" -> Editor(ui)
-                "detail" -> Details(ui)
-                "history" -> History(ui)
-                "date" -> DayReview(ui)
-                "profile" -> Profile(ui)
-                "reflect" -> Reflection(ui)
-                "celebrate" -> Celebration(ui)
-                else -> when (ui.tab) {
-                    0 -> Today(ui)
-                    1 -> Goals(ui)
-                    2 -> YearView(ui)
-                    3 -> Insights(ui)
-                    4 -> Letter(ui)
-                }
+            AnimatedContent(
+                targetState = destination,
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter,
+                transitionSpec = { pageMotion(offset) },
+                label = "Page navigation"
+            ) { route ->
+                Page(ui, route)
             }
-            if (store.error.isNotEmpty() && ui.logging == null) Text(store.error, color = MaterialTheme.colorScheme.error)
             journal.goals.find { it.id == ui.logging }?.let { goal ->
                 val current = goal.entries.find { it.id == ui.editing }
                 ActivityEditor(goal, current, store, ui.today, ui.entryDay, close = { ui.logging = null }) { updated ->
@@ -171,7 +136,61 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Page(ui: ScreenState, route: Destination) {
+    val journal = ui.journal
+    val store = ui.store
+    Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+        .padding(horizontal = if (route.page=="home" && route.tab==0) 0.dp else 18.dp)
+        .padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        when (route.page) {
+            "start" -> {
+                if (journal.showLandscape) hero(ui)
+                heading("What would you love to do this year?")
+                Text("Start with one wish. We’ll help you turn it into a plan you can change along the way.")
+                OutlinedTextField(ui.wish, { ui.wish = it.take(90) }, full,
+                    label = { Text("This year, I want to…") }, singleLine = true)
+                examples.indices.chunked(2).forEach { pair ->
+                    Row(full, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { i ->
+                            OutlinedButton(onClick = { ui.startPlan(examples[i]) },
+                                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                                shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(6.dp)) {
+                                Image(painterResource(pictures[i]), null, Modifier.size(28.dp))
+                                Text(examples[i], Modifier.padding(start = 5.dp))
+                            }
+                        }
+                    }
+                }
+                Button({ ui.startPlan(ui.wish) }, full, enabled = ui.wish.isNotBlank()) { Text("Create my plan") }
+                TextButton({ store.save(journal.copy(started = true)) { ui.home() } }, full) {
+                    Text(if (journal.started) "Back to Today" else "Skip for now")
+                }
+            }
+            "clarify" -> {
+                heading("How would you like to track reading?")
+                Button({ ui.begin(ui.draft.copy(kind="target", unit="books", target=12.toBigDecimal())) }) { Text("Books completed") }
+                OutlinedButton({ ui.begin(ui.draft.copy(kind="daily", unit="")) }) { Text("Daily reading habit") }
+            }
+            "plan" -> Editor(ui)
+            "detail" -> Details(ui, route.key)
+            "history" -> History(ui, route.key)
+            "date" -> DayReview(ui, route.key)
+            "profile" -> Profile(ui)
+            "reflect" -> Reflection(ui, route.key)
+            "celebrate" -> Celebration(ui, route.key)
+            else -> when (route.tab) {
+                0 -> Today(ui)
+                1 -> Goals(ui)
+                2 -> YearView(ui)
+                3 -> Insights(ui)
+                4 -> Letter(ui)
+            }
         }
+        if (store.error.isNotEmpty() && ui.logging == null) Text(store.error, color = MaterialTheme.colorScheme.error)
     }
 }
 

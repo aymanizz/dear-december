@@ -146,16 +146,16 @@ import java.time.format.DateTimeFormatter
     }
 }
 
-@Composable fun Reflection(ui:ScreenState){
-    val title=ui.journal.find(ui.key)?.title ?: ui.today.format(DateTimeFormatter.ofPattern("MMMM"))+" reflection"
+@Composable fun Reflection(ui:ScreenState, routeKey:String){
+    val title=ui.journal.find(routeKey)?.title ?: ui.today.format(DateTimeFormatter.ofPattern("MMMM"))+" reflection"
     var body by remember { mutableStateOf("") }
     heading(title)
     Field("What would you like to remember?",body,lines=5){body=it}
     Button({ui.store.save(ui.journal.copy(memories=ui.journal.memories+Memory(title,body,ui.today.toString()))){ui.home(4)}},
         wide,enabled=body.isNotBlank()){Text("Add to December memories")}
 }
-@Composable fun Celebration(ui:ScreenState){
-    val g=ui.selected
+@Composable fun Celebration(ui:ScreenState, routeKey:String){
+    val g=ui.journal.find(routeKey) ?: return
     Image(painterResource(R.drawable.star),null,wide.height(100.dp))
     heading("You did it!")
     Text(g.title)

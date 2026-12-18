@@ -22,7 +22,6 @@ class ScreenState(val store: LocalStore) {
     val stack = mutableStateListOf<String>()
     val page get() = stack.lastOrNull()?.substringBefore(":") ?: if (journal.started) "home" else "start"
     val key get() = stack.lastOrNull()?.substringAfter(":", "").orEmpty()
-    val selected get() = journal.find(key)!!
     var wish by mutableStateOf("")
     var draft by mutableStateOf(Goal(""))
     var logging by mutableStateOf<String?>(null)
