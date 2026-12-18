@@ -30,47 +30,34 @@ fun Today(ui: ScreenState) {
     val past = day != today
     var expanded by rememberSaveable(dayNumber) { mutableStateOf(false) }
     val entries = remember(j.goals) { j.goals.flatMap { it.entries }.map { it.day }.toSet() }
-    val list = j.goals.filter { it.active(today) && !it.upcoming(today) }.sortedByDescending {
-        Planner.priority(it.id in j.pins, if (it.kind in schedules) "" else it.deadline.toString(), it.reminder, today.toString())
+    val list = j.goals.filter { it.active(today) && it.availableOn(day, today) }.sortedByDescending {
+        Planner.priority(it.id in j.pins, if (it.kind in schedules) "" else it.deadline.toString(), it.reminder, day.toString())
     }
     BackHandler(past && ui.logging == null) { dayNumber = today.toEpochDay() }
     DayBanner(day, ui.now.hour, j.name.takeIf { it.isNotBlank() })
     Column(wide.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WeekStrip(day, today, entries) { dayNumber = it.toEpochDay() }
-        if (past) {
-            Section("Logged on ${day.format(DateTimeFormatter.ofPattern("d MMM"))}", "History") { ui.push("history") }
-            Activities(ui, j.goals, day)
-            val available = list.filter { !it.upcoming(day) && it.kind != "project" }
-            if (available.isNotEmpty()) Section("Add a past activity")
-            available.forEach { goal ->
-                val existing = goal.entries.firstOrNull { goal.kind == "once" || goal.habit && it.day == day }
-                if (existing == null) {
-                    OutlinedButton(onClick = { ui.open(goal, day = day) }, modifier = wide) {
-                        Icon(painterResource(R.drawable.ic_plus), null)
-                        Text(goal.title)
-                    }
-                }
-            }
-        } else {
-            Section("Today’s focus", "＋ Add goal") { ui.push("start") }
-            if (list.isEmpty()) Text("Start a goal or restore one from My goals.")
-            list.take(if (expanded) list.size else 4).forEach { GoalRow(ui, it, true) }
-            if (list.size > 4) TextButton({ expanded = !expanded }) {
-                Text(if (expanded) "Show less" else "Show ${list.size-4} more")
-            }
-            if (day in entries) {
-                Section("Logged today", "History") { ui.push("history") }
-                Activities(ui, j.goals, day, 2)
-            } else if (list.size == 1) {
-                val tip = when (list.single().kind) {
-                    "daily", "once" -> "Tap the circle to check in."
-                    "project" -> "Open the goal to complete a step."
-                    else -> "Tap + to record progress."
-                }
-                Text("$tip Tap the goal name for details.", style = MaterialTheme.typography.bodyMedium)
-            }
-            LetterPrompt(ui)
+        val focus = if (past) day.format(DateTimeFormatter.ofPattern("EEEE")) + "’s focus" else "Today’s focus"
+        Section(focus, if (past) "" else "＋ Add goal") { ui.push("start") }
+        if (list.isEmpty()) Text(if (past) "No active goals on this date." else "Start a goal or restore one from My goals.")
+        list.take(if (expanded) list.size else 4).forEach { goal ->
+            key(goal.id, day) { GoalRow(ui, goal, action = true, day = day) }
         }
+        if (list.size > 4) TextButton({ expanded = !expanded }) {
+            Text(if (expanded) "Show less" else "Show ${list.size-4} more")
+        }
+        if (day !in entries && list.size == 1) {
+            val tip = when (list.single().kind) {
+                "daily", "once" -> "Tap the circle to check in."
+                "project" -> "Open the checklist to complete a step."
+                else -> "Tap + to record progress."
+            }
+            Text("$tip Tap the goal name for details.", style = MaterialTheme.typography.bodyMedium)
+        }
+        Section(if (past) "Logged on ${day.format(DateTimeFormatter.ofPattern("d MMM"))}" else "Logged today",
+            "History") { ui.push("history") }
+        Activities(ui, j.goals, day)
+        LetterPrompt(ui)
     }
 }
 
@@ -81,13 +68,18 @@ private fun WeekStrip(day: LocalDate, today: LocalDate, entries: Set<LocalDate>,
     val colors = MaterialTheme.colorScheme
     Column {
         Row(wide, verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ calendar = true }) {
+            TextButton({ calendar = true }, Modifier.weight(1f)) {
                 Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(day.format(DateTimeFormatter.ofPattern("MMMM yyyy")))
+                Text(day.format(DateTimeFormatter.ofPattern("d MMM yyyy")))
             }
-            Spacer(Modifier.weight(1f))
             if (day != today) TextButton({ select(today) }) { Text("Today") }
+            IconButton({ select(day.minusWeeks(1)) }) {
+                Icon(painterResource(R.drawable.ic_previous), "Previous week")
+            }
+            IconButton({ select(nextWeek(day, today)) }, enabled = !inCurrentWeek(day, today)) {
+                Icon(painterResource(R.drawable.ic_next), "Next week")
+            }
         }
         Row(wide.selectableGroup()) {
             repeat(7) { i ->

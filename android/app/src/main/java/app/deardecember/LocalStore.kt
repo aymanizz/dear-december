@@ -24,7 +24,7 @@ private fun Journal.encode() = JSONObject().put("version", 1).put("started", sta
     .put("goals", JSONArray(goals.map { g ->
         JSONObject().put("id", g.id).put("title", g.title).put("target", g.target.toPlainString())
             .put("category", g.category).put("kind", g.kind).put("deadline", g.deadline.toString())
-            .put("created", g.created.toString()).put("reminder", g.reminder).put("reward", g.reward)
+            .put("created", g.created.toString()).put("scheduledStart", g.scheduledStart).put("reminder", g.reminder).put("reward", g.reward)
             .put("parent", g.parent).put("source", g.source).put("steps", JSONArray(g.steps))
             .put("initial", g.initial.toPlainString()).put("pace", g.pace).put("period", g.period)
             .put("paused", g.paused).put("archived", g.archived)
@@ -45,7 +45,8 @@ internal fun decode(data: JSONObject): Journal {
             LocalDate.parse(g.optString("created", LocalDate.now().toString())),
             g.optString("reminder"), g.optString("reward"), g.optString("parent"), g.optString("source"),
             g.strings("steps"), g.optString("initial", "0").toBigDecimal(), g.optString("pace"),
-            g.optString("period", "week"), g.optString("paused"), g.optBoolean("archived"))
+            g.optString("period", "week"), g.optString("paused"), g.optBoolean("archived"),
+            g.optBoolean("scheduledStart", g.optString("created").endsWith("-01-01")))
     }, data.optString("name"), data.optString("theme", "System"), data.strings("pins"),
         data.optString("letter"), data.optBoolean("sealed"),
         data.optJSONArray("memories")?.objects()?.map {

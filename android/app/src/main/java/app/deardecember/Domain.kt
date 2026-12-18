@@ -37,14 +37,19 @@ data class Goal(
     val pace: String = "",
     val period: String = "week",
     val paused: String = "",
-    val archived: Boolean = false
+    val archived: Boolean = false,
+    // Older journals used January 1 as the marker for goals planned ahead.
+    val scheduledStart: Boolean = created.dayOfYear == 1
 ) {
     val habit get() = kind == "daily"
     fun upcoming(day: LocalDate) = created.isAfter(day)
+    fun availableOn(day: LocalDate, today: LocalDate) =
+        day <= today && !upcoming(today) && (!scheduledStart || !upcoming(day))
+
     fun planFor(year: Int, today: LocalDate): Goal {
         if (entries.isNotEmpty() || year !in today.year..today.year + 1) return this
         val start = if (year == today.year) today else LocalDate.of(year,1,1)
-        return copy(created=start, deadline=LocalDate.of(year,12,31), pace="")
+        return copy(created=start, scheduledStart=year > today.year, deadline=LocalDate.of(year,12,31), pace="")
     }
     fun active(day: LocalDate) = !archived && (paused.isEmpty() || paused <= day.toString())
     private fun records() = entries.map { it.record() }
@@ -86,14 +91,14 @@ fun draft(wish: String, today: LocalDate): Goal {
     val plan = app.deardecember.core.Planner.suggest(wish, today.toString())
     return Goal(wish.trim(), plan.unit, plan.target.toBigDecimal(), plan.sessions,
         kind = plan.kind, period = plan.period, initial = plan.initial.toBigDecimal(),
-        deadline = LocalDate.parse(plan.end), created = today)
+        deadline = LocalDate.parse(plan.end), created = today, scheduledStart = false)
 }
 
 fun Journal.stats(g: Goal, day: LocalDate): app.deardecember.core.PlanProgress {
-    val projectionDay = maxOf(day, g.created)
+    val projectionDay = if (g.scheduledStart) maxOf(day, g.created) else day
     fun events(goal: Goal) = (goal.entries + goals.filter {
         it.parent == goal.id && it.kind == "target"
-    }.flatMap { it.entries }).filter { it.day <= day && !g.upcoming(day) }.distinctBy { it.id }.map { it.record() }
+    }.flatMap { it.entries }).filter { it.day <= day && (!goal.scheduledStart || it.day >= goal.created) }.distinctBy { it.id }.map { it.record() }
     val plan = app.deardecember.core.PlanSpec(g.kind, g.unit, g.target.toPlainString(),
         g.initial.toPlainString(), g.deadline.toString(), g.period.lowercase(), g.sessions, g.target.toPlainString())
     val source = find(g.source)?.let {
@@ -101,3 +106,7 @@ fun Journal.stats(g: Goal, day: LocalDate): app.deardecember.core.PlanProgress {
     } ?: "0"
     return app.deardecember.core.Planner.progress(plan, events(g), projectionDay.toString(), source)
 }
+
+internal fun nextWeek(day: LocalDate, today: LocalDate) = minOf(day.plusWeeks(1), today)
+internal fun inCurrentWeek(day: LocalDate, today: LocalDate) =
+    day >= today.minusDays(today.dayOfWeek.value - 1L)

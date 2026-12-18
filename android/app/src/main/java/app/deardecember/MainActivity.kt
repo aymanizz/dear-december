@@ -196,7 +196,7 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
                     isError = amount.isNotBlank() && value == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
-            DateButton("Date", day, max = today) {
+            DateButton("Date", day, min = goal.created.takeIf { goal.scheduledStart }, max = today) {
                 selected = it.toString()
                 problem = ""
             }

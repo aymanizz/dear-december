@@ -44,8 +44,10 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
     else -> "${p.value} of ${p.target} ${g.unit}"
 }
 @Composable
-fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false) {
-    val p = ui.journal.stats(g, ui.today)
+fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false, day: LocalDate = ui.today) {
+    val p = ui.journal.stats(g, day)
+    var checklist by remember { mutableStateOf(false) }
+    val priorOnce = g.kind == "once" && g.entries.any { it.day != day }
     val binary = g.habit || g.kind == "once"
     val open = { ui.push("detail:${g.id}") }
     Card(onClick = open, shape = RoundedCornerShape(16.dp), modifier = wide,
@@ -55,17 +57,24 @@ fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false) {
             Art(g)
             Column(Modifier.weight(1f).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(g.title, fontWeight = FontWeight.SemiBold)
-                Text(listOf(g.reminder, caption(g,p)).filter(String::isNotBlank).joinToString(" · "),
+                val summary = when {
+                    priorOnce -> "Completed on ${g.entries.first().day}"
+                    g.habit && p.done && day != ui.today -> "Checked in"
+                    else -> caption(g,p)
+                }
+                Text(listOf(g.reminder, summary).filter(String::isNotBlank).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall)
                 if (!binary) LinearProgressIndicator(progress = { p.fraction.toFloat() }, modifier = wide)
             }
-            if (action && g.kind != "project" && (!p.done || binary)) {
+            if (action && g.kind == "project") {
+                IconButton({ checklist = true }) { Icon(painterResource(R.drawable.ic_check), "Checklist · ${g.title}") }
+            } else if (action && !priorOnce && (!p.done || binary)) {
                 val verb = when {
                     p.done -> "Undo check-in"
                     binary -> "Check in"
                     else -> "Log activity"
                 }
-                IconButton({ ui.log(g) }, enabled = !ui.store.busy,
+                IconButton({ ui.log(g, day) }, enabled = !ui.store.busy,
                     modifier = Modifier.semantics { contentDescription = "$verb · ${g.title}" }) {
                     val color = MaterialTheme.colorScheme.primary
                     if (binary && !p.done) {
@@ -82,6 +91,26 @@ fun GoalRow(ui: ScreenState, g: Goal, action: Boolean = false) {
                 Icon(painterResource(R.drawable.ic_next), null)
             }
         }
+    }
+    if (checklist) {
+        AlertDialog(onDismissRequest = { checklist = false },
+            title = { Text(g.title) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(day.toString())
+                    g.steps.forEach { step ->
+                        val entry = g.entries.find { it.step == step }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(entry != null && entry.day <= day, {
+                                val updated = entry?.let { g.remove(it.id) }
+                                    ?: g.record(Entry(day, 1.toBigDecimal(), step = step), ui.today)
+                                ui.commit(g, updated)
+                            }, enabled = !ui.store.busy && (entry == null || entry.day == day))
+                            Text(if (entry != null && entry.day != day) "$step · ${entry.day}" else step)
+                        }
+                    }
+                }
+            }, confirmButton = { TextButton({ checklist = false }) { Text("Done") } })
     }
 }
 @Composable fun Goals(ui:ScreenState){

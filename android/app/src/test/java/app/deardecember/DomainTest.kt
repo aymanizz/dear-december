@@ -45,4 +45,30 @@ class DomainTest {
         assertEquals(journal.stats(future,january).pace, journal.stats(future,december).pace)
         assertFalse(future.planFor(2026,december).upcoming(december))
     }
+
+    @Test fun previousWeekCanBeLoggedWithoutMovingTodaysCheckIn() {
+        val past = day.minusWeeks(1)
+        val habit = draft("Drink more water",day).toggle(day)
+        assertTrue(habit.availableOn(past, day))
+        val journal = Journal(goals=listOf(habit))
+        assertFalse(journal.stats(habit,past).done)
+        val both = habit.toggle(past)
+        assertTrue(journal.stats(both,past).done)
+        assertTrue(journal.stats(both,day).done)
+        assertEquals(habit.entries,both.toggle(past).entries)
+        val run = draft("Run 250 miles",day).record(Entry(past,4.toBigDecimal()),day)
+        assertEquals("4",journal.stats(run,past).value)
+        assertEquals(0,journal.stats(run,day).sessions)
+    }
+    @Test fun weekNavigationAndPlannedStart() {
+        val friday = LocalDate.of(2027,1,1)
+        val sunday = friday.minusDays(5)
+        assertFalse(inCurrentWeek(sunday,friday))
+        assertTrue(inCurrentWeek(sunday.plusDays(1),friday))
+        assertEquals(friday,nextWeek(sunday,friday))
+        val plan = draft("Read 12 books",sunday).planFor(2027,sunday)
+        assertFalse(plan.availableOn(sunday,friday))
+        assertTrue(plan.availableOn(friday,friday))
+        assertFalse(plan.availableOn(friday.plusDays(1),friday))
+    }
 }
