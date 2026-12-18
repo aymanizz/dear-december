@@ -1,40 +1,70 @@
 # Dear December
 
-SwiftUI + Jetpack Compose · Kotlin Multiplatform · V4 design baseline
+A local-first goal journal for Android and iOS. Turn a New Year’s resolution into a plan, record small steps and write a letter to open in December.
 
-- [Product requirements and roadmap](docs/01-product.md)
-- [Functional requirements](docs/02-functional.md)
-- [Interaction design and design system](docs/03-design.md)
-- [Architecture and domain contracts](docs/04-architecture.md)
-- [Spreadsheet export and Google Drive recovery](docs/05-data.md)
-- [Acceptance tests and developer handoff](docs/06-validation.md)
-- [Native decision](docs/decisions/001-native.md) and [local data decision](docs/decisions/002-local.md)
-- [iOS reference](reference/Dear-December-V4-iOS.html) and [Android reference](reference/Dear-December-V4-Android.html)
-- [Design tokens](shared/tokens.json) and [artwork](shared/)
+[Website](https://aymanizz.github.io/dear-december/) · [Design and product handbook](Handbook.html) · [Report an issue](https://github.com/aymanizz/dear-december/issues)
 
-Read the product brief, then follow the release gates. Platform source directories contain native development builds. The specifications describe the complete target. No Google accounts or production credentials are required to review this package.
+![Mountain Journey at dusk](shared/landscapes/05-mountain-journey-evening.svg)
 
+**Development preview.** Build from source to try it. The apps aren’t available in the app stores yet.
 
-## Kotlin Multiplatform handoff
+## What you can do
 
-Open [the offline handbook](Handbook.html) for requirements and reference screenshots. Both apps now use the same [GoalEngine](core/src/commonMain/kotlin/app/deardecember/core/GoalEngine.kt). Preserve the sibling directories when importing the projects.
+- Start with a wish like “Run 250 miles”. Adjust the target and weekly sessions. One run updates both.
+- Track habits, amounts, limits, measurements, projects, one-offs and linked goals. Choose from 20 illustrated icons.
+- Visit a past day, fix an entry or undo a check-in. Today moves logged goals below those still waiting.
+- Explore your year in pixels, a bingo board or a timeline. Shuffle seven landscapes through four times of day.
+- Seal a letter for 1 December, open it with confetti and keep it in a read-only archive. In December, new goals and letters default to the following year.
 
-| Location | What it owns |
-|---|---|
-| [core](core/README.md) | Shared Planner, suggestions, decimal totals, weekly and monthly progress, daily check-ins, corrections, removal, common tests |
-| [android](android/README.md) | Compose Material 3, native date picker, editable activity history, local files and the Gradle wrapper |
-| [ios](ios/README.md) | SwiftUI, native sheets and dates, local files, history, draft letter and Xcode integration |
-| verification | Android adapter checks and Apple bridge and SwiftUI smoke scripts |
-| shared | V4 illustrations, light/dark token values and acceptance fixtures |
+## Your journal
 
-### Test without the Android SDK
+No account is required. Journal data stays on the device. Removing the app may erase your data. Letter sealing is an app feature, not encryption. Debug builds include a clock override in Preferences that can affect real journal entries. Use a simulator or test device for date experiments.
 
-From android/ use a compatible JDK, preferably 17. First resolution requires network access.
+Notifications are optional. Google Sheets export and Drive backup are [design proposals](docs/05-data.md) and are not connected.
+
+## Build locally
+
+Clone this repository and keep the sibling directories together. First builds require internet access for toolchain dependencies.
+
+### Android
+
+Use JDK 17, Android SDK Platform 34 and Build Tools 35.0.0. Set `ANDROID_HOME` or configure the SDK in Android Studio. Open the [android](android/README.md) directory, or connect an API 26+ device and run the following from the repository root.
 
 ```sh
+cd android
+./gradlew :core:jvmTest :app:testDebugUnitTest :app:assembleDebug
+./gradlew :app:installDebug
+```
+
+### iOS
+
+Use macOS, Xcode with an iOS 17+ simulator, and a JDK visible to the Xcode build process.
+
+```sh
+open ios/DearDecember.xcodeproj
+```
+
+Select the DearDecember scheme and an iPhone simulator. Run with ⌘R or test with ⌘U. Xcode builds the Kotlin framework automatically. For physical devices, configure your own signing team and bundle identifier. See the [iOS build notes](ios/README.md).
+
+### Shared rules
+
+The [Kotlin Multiplatform core](core/README.md) supplies planning, progress and calendar rules to SwiftUI and Jetpack Compose. To test it and the Android adapter without the Android SDK, run the following from the repository root.
+
+```sh
+cd android
 ./gradlew -PcoreOnly -PadapterCheck :core:jvmTest :verification:test
 ```
 
-Both apps include first-run suggestions and plan review, Today, Goals, My year, Insights and Letter. The shared planner supports daily, weekly and monthly check-ins, quantity targets, limits, measurements, projects, one-offs and linked amounts. Native screens handle pinning, reminders, goal relationships, dated corrections, yearly views, reflection and letter writing. Journals remain local. Google Sheets publishing and encrypted Drive backup are specified separately and have no active connections.
+## Project guide
 
-See the [run record](docs/06-validation.md) for verified builds, device availability and remaining release checks. The Android and iOS READMEs include platform build instructions.
+[Product brief](docs/01-product.md) · [Functional requirements](docs/02-functional.md) · [Design system](docs/03-design.md) · [Architecture](docs/04-architecture.md) · [Verification and remaining checks](docs/06-validation.md)
+
+The specifications include future work. The [reference prototypes](reference/) and earlier screenshots document design iterations. The native apps are the current implementation.
+
+## AI use disclosure
+
+This codebase uses AI.
+
+## License
+
+Android interface symbols use [Material Symbols](https://github.com/google/material-design-icons) under the [Apache License 2.0](android/app/src/main/assets/licenses/material-symbols.txt). Third-party components retain their own licenses. Dear December is licensed under the [MIT License](LICENSE).

@@ -5,3 +5,10 @@
 **/DerivedData/
 **/local.properties
 **/.DS_Store
+
+# Signing and local configuration
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.env
