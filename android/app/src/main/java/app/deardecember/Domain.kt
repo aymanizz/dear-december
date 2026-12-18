@@ -98,6 +98,7 @@ fun draft(wish: String, today: LocalDate): Goal {
     return Goal(wish.trim(), plan.unit, plan.target.toBigDecimal(), plan.sessions,
         kind = plan.kind, period = plan.period, initial = plan.initial.toBigDecimal(),
         deadline = LocalDate.parse(plan.end), created = today, scheduledStart = false)
+        .planFor(app.deardecember.core.Season.planningYear(today.year, today.monthValue), today)
 }
 
 fun Journal.stats(g: Goal, day: LocalDate): app.deardecember.core.PlanProgress {

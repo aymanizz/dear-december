@@ -111,6 +111,11 @@ struct Goal: Codable, Identifiable {
         let k = Kind.allCases.first { $0.code == plan.kind } ?? .daily
         let value = Decimal(string: plan.target,locale:Locale(identifier:"en_US_POSIX"))
         var g = Goal(title:title,art:art,target:k == .daily ? nil : value,unit:plan.unit,sessions:Int(plan.sessions))
+        let components = Calendar.local.dateComponents([.year,.month],from:now)
+        if let year=components.year, let month=components.month {
+            let planned=Season.shared.planningYear(year:Int32(year),month:Int32(month))
+            if Int(planned) != year { g.planFor(Int(planned),now:now) }
+        }
         g.type = k
         g.period = plan.period
         g.cat = art == "shoe" || art == "water" ? "Health" : "Personal"
