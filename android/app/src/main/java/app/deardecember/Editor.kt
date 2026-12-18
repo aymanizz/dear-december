@@ -1,6 +1,5 @@
 package app.deardecember
 
-import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,17 +30,6 @@ val wide = Modifier.fillMaxWidth()
     OutlinedTextField(value, set, wide, label = { Text(label) }, minLines = lines, singleLine = lines == 1,
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text))
 }
-@Composable fun DateButton(label: String, current: LocalDate, min: LocalDate? = null, max: LocalDate? = null, set:(LocalDate)->Unit) {
-    val context = LocalContext.current
-    OutlinedButton({
-        DatePickerDialog(context, { _, y, m, d -> set(LocalDate.of(y,m+1,d)) },
-            current.year,current.monthValue-1,current.dayOfMonth).apply {
-            if (min != null) datePicker.minDate = min.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            if (max != null) datePicker.maxDate = max.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        }.show()
-    },wide) { Text("$label · $current") }
-}
-
 @Composable fun Editor(ui: ScreenState) {
     val journal = ui.journal
     val original = ui.draft

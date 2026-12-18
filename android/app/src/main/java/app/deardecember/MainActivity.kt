@@ -1,9 +1,6 @@
 package app.deardecember
 
 import android.os.Bundle
-import androidx.compose.ui.platform.LocalContext
-import java.time.ZoneId
-import java.time.format.FormatStyle
 import androidx.activity.*
 import androidx.activity.compose.*
 import androidx.compose.foundation.*
@@ -172,7 +169,6 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
     }
 }
 
-private val dayLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun ActivityEditor(
@@ -184,7 +180,6 @@ private val dayLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
     var note by rememberSaveable { mutableStateOf(original?.note.orEmpty()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf("") }
-    val context = LocalContext.current
     val day = LocalDate.parse(selected)
     val value = if (!numeric) BigDecimal.ONE else decimal(amount)
     ModalBottomSheet(
@@ -201,14 +196,10 @@ private val dayLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                     isError = amount.isNotBlank() && value == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
-            OutlinedButton({
-                android.app.DatePickerDialog(context, { _, year, month, date ->
-                    selected = LocalDate.of(year, month + 1, date).toString()
-                    problem = ""
-                }, day.year, day.monthValue - 1, day.dayOfMonth).apply {
-                    datePicker.maxDate = today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                }.show()
-            }, full) { Text("Date · ${day.format(dayLabel)}") }
+            DateButton("Date", day, max = today) {
+                selected = it.toString()
+                problem = ""
+            }
             OutlinedTextField(note, { note = it.take(500) }, full,
                 label = { Text("Note (optional)") }, maxLines = 4)
             if (goal.sessions > 0) Text("This activity updates both your total and weekly session count.")
