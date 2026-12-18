@@ -3,7 +3,18 @@ import DearCore
 
 extension Journal {
     var showsBanner: Bool { showLandscape ?? true }
-    var selectedScene: Landscape { Landscapes.shared.resolve(key: landscape) }
+}
+
+extension Store {
+    var dailyBanner: DailyBanner {
+        let defaults = UserDefaults.standard
+        let old = defaults.string(forKey: "dailyBannerSelection")
+        let daily = DailyBanner(today: Activity.key(now), previous: old)
+        if daily.encoded != old { defaults.set(daily.encoded, forKey: "dailyBannerSelection") }
+        return daily
+    }
+
+    var selectedScene: Landscape { dailyBanner.landscape(preference: journal.landscape) }
 }
 
 struct LandscapeImage: View {
@@ -26,14 +37,13 @@ struct DayBanner: View {
 
     var body: some View {
         let hour = Calendar.local.component(.hour, from: store.now)
-        let ordinal = Calendar.local.ordinality(of: .day, in: .year, for: date) ?? 1
-        let words = DearCore.Banner(hour: Int32(hour), dayOfYear: Int32(ordinal), name: store.journal.name)
+        let words = store.dailyBanner.greeting(hour: Int32(hour), name: store.journal.name)
         let night = words.period == "night"
         let ink = night ? Color(red: 1, green: 0.961, blue: 0.859) : Color(red: 0.09, green: 0.247, blue: 0.2)
         let start = night ? Color(red: 0.071, green: 0.129, blue: 0.227) : Color(red: 1, green: 0.937, blue: 0.839)
         let middle = night ? Color(red: 0.078, green: 0.149, blue: 0.263) : start
 
-        LandscapeImage(scene: store.journal.selectedScene, now: store.now)
+        LandscapeImage(scene: store.selectedScene, now: store.now)
             .overlay {
                 LinearGradient(stops: [
                     .init(color: start.opacity(night ? 0.90 : 0.933), location: 0),
@@ -76,10 +86,22 @@ struct LandscapePreferences: View {
                 set: { value in store.change { $0.showLandscape = value } }
             ))
             if store.journal.showsBanner {
+                Toggle(isOn: Binding(
+                    get: { store.journal.landscape == "shuffle" },
+                    set: { enabled in
+                        let key = enabled ? "shuffle" : store.selectedScene.key
+                        store.change { $0.landscape = key }
+                    }
+                )) {
+                    VStack(alignment: .leading) {
+                        Text("Shuffle")
+                        Text("A different landscape each day").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 NavigationLink {
                     LandscapeList()
                 } label: {
-                    LandscapeRow(scene: store.journal.selectedScene)
+                    LandscapeRow(scene: store.selectedScene)
                 }
             }
         } header: {
@@ -110,7 +132,7 @@ private struct LandscapeList: View {
 
     var body: some View {
         List(Landscapes.shared.choices, id: \.key) { scene in
-            let selected = store.journal.selectedScene.key == scene.key
+            let selected = store.journal.landscape != "shuffle" && store.selectedScene.key == scene.key
             Button {
                 if store.change({ $0.landscape = scene.key }) { dismiss() }
             } label: {
@@ -122,7 +144,7 @@ private struct LandscapeList: View {
             }
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
-        .navigationTitle("Choose Landscape")
+        .navigationTitle(store.journal.landscape == "shuffle" ? "Choose a Fixed Landscape" : "Choose Landscape")
         .inlineTitle()
     }
 }

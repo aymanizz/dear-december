@@ -115,7 +115,7 @@ struct Start:View {
             VStack(spacing:15) {
                 Brand()
                 if m.journal.showsBanner {
-                    LandscapeImage(scene: m.journal.selectedScene, now: m.now)
+                    LandscapeImage(scene: m.selectedScene, now: m.now)
                         .clipShape(RoundedRectangle(cornerRadius: 20))
                 }
             }
