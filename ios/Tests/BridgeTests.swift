@@ -58,7 +58,7 @@ final class BridgeTests: XCTestCase {
         let source = Goal.suggest("Save £3,000")
         var linked = Goal.suggest("Relax 20 minutes per hour worked")
         linked.source = source.id
-        let result = Planner.shared.progress(plan:linked.spec, records:[], today:"2027-04-15", sourceTotal:"2")
+        let result = Planner.shared.progress(plan:linked.spec(on:now), records:[], today:"2027-04-15", sourceTotal:"2")
         XCTAssertEqual(result.target,"40")
         let memory = Memory(title:"April",text:"Tried pottery")
         var journal = Journal(started:true,goals:[weekly,source,linked])
@@ -70,5 +70,20 @@ final class BridgeTests: XCTestCase {
         XCTAssertEqual(saved.pins?.first,weekly.id)
         XCTAssertEqual(saved.memories?.first?.text,"Tried pottery")
         XCTAssertEqual(saved.board?["0"]?.goal,source.id)
+    }
+
+    func testPlanAtYearBoundary() throws {
+        let december = try XCTUnwrap(Activity(day:"2026-12-31", amount:1).date)
+        let january = try XCTUnwrap(Activity(day:"2027-01-01", amount:1).date)
+        var goal = Goal.suggest("Run 250 miles",now:december)
+        goal.planFor(2027,now:december)
+        XCTAssertTrue(goal.upcoming(december))
+        XCTAssertEqual(goal.spec(on:december).end,"2027-12-31")
+        XCTAssertFalse(goal.upcoming(january))
+        XCTAssertFalse(goal.upsert(Activity(day:"2026-12-31",amount:2),now:january))
+        XCTAssertTrue(goal.upsert(Activity(day:"2027-01-01",amount:2),now:january))
+        let saved = try JSONDecoder().decode(Goal.self,from:JSONEncoder().encode(goal))
+        XCTAssertTrue(saved.upcoming(december))
+        XCTAssertEqual(saved.progress(january).total,"2")
     }
 }

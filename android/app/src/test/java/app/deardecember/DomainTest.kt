@@ -32,4 +32,17 @@ class DomainTest {
         assertEquals(3000.toBigDecimal(), suggest("Save £3,000").target)
         assertEquals("books", suggest("Read 12 books").unit)
     }
+
+    @Test fun plannedStart() {
+        val december = LocalDate.of(2026,12,31)
+        val january = december.plusDays(1)
+        val future = draft("Run 250 miles",december).planFor(2027,december)
+        assertTrue(future.upcoming(december))
+        assertFalse(future.upcoming(january))
+        assertEquals(LocalDate.of(2027,12,31),future.deadline)
+        val journal = Journal(goals = listOf(future))
+        assertEquals("0", journal.stats(future,december).value)
+        assertEquals(journal.stats(future,january).pace, journal.stats(future,december).pace)
+        assertFalse(future.planFor(2026,december).upcoming(december))
+    }
 }
