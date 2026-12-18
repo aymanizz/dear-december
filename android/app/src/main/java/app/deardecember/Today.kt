@@ -17,7 +17,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.deardecember.core.Planner
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -30,9 +29,7 @@ fun Today(ui: ScreenState) {
     val past = day != today
     var expanded by rememberSaveable(dayNumber) { mutableStateOf(false) }
     val entries = remember(j.goals) { j.goals.flatMap { it.entries }.map { it.day }.toSet() }
-    val list = j.goals.filter { it.active(today) && it.availableOn(day, today) }.sortedByDescending {
-        Planner.priority(it.id in j.pins, if (it.kind in schedules) "" else it.deadline.toString(), it.reminder, day.toString())
-    }
+    val list = remember(j, day, today) { j.focus(day, today) }
     BackHandler(past && ui.logging == null) { dayNumber = today.toEpochDay() }
     if (j.showLandscape) DayBanner(day, ui.now.hour, j)
     Column(wide.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

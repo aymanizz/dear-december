@@ -114,3 +114,15 @@ fun Journal.stats(g: Goal, day: LocalDate): app.deardecember.core.PlanProgress {
 internal fun nextWeek(day: LocalDate, today: LocalDate) = minOf(day.plusWeeks(1), today)
 internal fun inCurrentWeek(day: LocalDate, today: LocalDate) =
     day >= today.minusDays(today.dayOfWeek.value - 1L)
+
+/** Preserve urgency, pin priority and insertion order within each group. */
+internal fun Journal.focus(day: LocalDate, today: LocalDate): List<Goal> {
+    val ranked = goals.filter { it.active(today) && it.availableOn(day, today) }.sortedByDescending {
+        val routine = it.kind in listOf("daily", "weekly", "monthly")
+        app.deardecember.core.Planner.priority(it.id in pins, if (routine) "" else it.deadline.toString(), it.reminder, day.toString())
+    }
+    val logged = goals.filter { goal -> goal.entries.any { it.day == day } }
+        .flatMap { if (it.kind == "target") listOf(it.id, it.parent) else listOf(it.id) }.toSet()
+    val (finished, pending) = ranked.partition { it.id in logged || stats(it, day).done }
+    return pending + finished
+}
