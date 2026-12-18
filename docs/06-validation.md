@@ -95,3 +95,11 @@ The galleries above show the previous V4 builds. The current review build adds a
 | iPhone 16 simulator | Verified the existing journal opened in Today with the morning scene, day selection and empty-log instructions. |
 
 For hands-on review, open a past date, return to Today, create a next-year goal and use the profile debug clock to compare 31 December with 1 January. Check the Android keyboard gap, touch feedback, larger font sizes and tablet layouts on representative devices. Automated tests cover the planner and native data adapters. They do not exercise every gesture or confirm notification delivery.
+
+## Week controls and sheet actions · 18 December 2026
+
+The latest Android review build passed 9 app tests and 14 shared JVM tests. Isolated emulator checks confirmed that a four-mile entry stayed on the selected Friday, advancing one week restored Today, and name and appearance changes survived a cold restart without a Save button. The Pixel received an in-place wireless update. The Android launcher uses the same envelope artwork as iOS with the platform launcher mask.
+
+The iPhone simulator build passed 5 hosted integration tests. Six editors use Cancel and Done in the top toolbar. Preferences, details, history and celebration use Close. The tests cover data and planning logic. Interactive sheet review remains manual. See [Apple’s sheet guidance](https://developer.apple.com/design/human-interface-guidelines/sheets).
+
+For routine regression checks use unit tests, compiler diagnostics, package metadata and concise text reports. Reserve screenshot capture for explicit visual review requests.
