@@ -22,13 +22,7 @@ import java.time.*
 }
 
 @Composable fun Art(goal: Goal) {
-    val id=when(GoalEngine.suggest(goal.title).art){
-        "book" -> R.drawable.book
-        "water" -> R.drawable.water
-        "shoe" -> R.drawable.shoe
-        "lotus" -> R.drawable.lotus
-        else -> R.drawable.star
-    }
+    val id = goalDrawable(goal.displayIcon.key)
     Image(painterResource(id), null, Modifier.size(38.dp))
 }
 private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){

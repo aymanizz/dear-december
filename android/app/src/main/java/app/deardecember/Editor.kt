@@ -95,6 +95,7 @@ val wide = Modifier.fillMaxWidth()
         .associate { it.id to it.title }
     PlanningYear(ui,g){ g=it }
     Field("Goal",g.title){ g = g.copy(title=it) }
+    GoalIconField(g) { g = g.copy(art = it) }
     if (!edit) Pick("Track as",g.kind,kinds.filterKeys { it != "linked" || sources.isNotEmpty() }) { kind ->
         g = g.copy(kind=kind, parent="", source="", unit=when(kind) {
             "daily","once" -> ""

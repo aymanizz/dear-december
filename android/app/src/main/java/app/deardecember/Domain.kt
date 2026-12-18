@@ -39,8 +39,10 @@ data class Goal(
     val paused: String = "",
     val archived: Boolean = false,
     // Older journals used January 1 as the marker for goals planned ahead.
-    val scheduledStart: Boolean = created.dayOfYear == 1
+    val scheduledStart: Boolean = created.dayOfYear == 1,
+    val art: String? = null
 ) {
+    val displayIcon get() = app.deardecember.core.GoalIcons.resolve(art, title)
     val habit get() = kind == "daily"
     fun upcoming(day: LocalDate) = created.isAfter(day)
     fun availableOn(day: LocalDate, today: LocalDate) =

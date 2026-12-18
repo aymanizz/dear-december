@@ -71,4 +71,12 @@ class DomainTest {
         assertTrue(plan.availableOn(friday,friday))
         assertFalse(plan.availableOn(friday.plusDays(1),friday))
     }
+
+    @Test fun selectedIconSurvivesRenameAndActivityChanges() {
+        val original = draft("Read 12 books",day)
+        assertEquals("book",original.displayIcon.key)
+        val edited = original.copy(art="guitar",title="Run 250 miles").record(Entry(day,1.toBigDecimal()),day)
+        assertEquals("guitar",edited.displayIcon.key)
+        assertEquals("shoe",edited.copy(art=null).displayIcon.key)
+    }
 }
