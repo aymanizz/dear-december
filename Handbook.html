@@ -269,6 +269,23 @@ explicit confirmation and explains that external copies remain.</li>
 publishing, backup and restore contracts in the data specification are
 normative. Each has its own settings state and test cases.</li>
 </ul>
+<h2 id="planning-ahead-and-testing-dates">Planning ahead and testing
+dates</h2>
+<ul>
+<li>When reviewing a goal without activity, choose the current year or
+the next year. A next-year goal appears in Goals, starts on 1 January
+and stays out of the active agenda and reminder queue until then.
+Existing journal entries keep their dates.</li>
+<li>In a debug build open the profile settings and choose Debug clock.
+Set a local date and time. The clock continues to advance and the offset
+persists across restarts. Reset to device time removes the offset.
+Release builds follow the system clock.</li>
+<li>The debug clock uses the real local journal. Changes to goals,
+activities and letters persist after resetting the clock. Use a
+disposable device for year-end tests involving sealed letters or
+reminders. The operating system controls actual notification
+delivery.</li>
+</ul>
 </section><section id="part2"><div class="cap">03 / Design system</div><h1 id="interaction-design-and-design-system">Interaction design and
 design system</h1>
 <p>The following are actual screenshots from the platform-specific V4
@@ -466,6 +483,29 @@ accessibility guidance</a> and <a
 href="https://developer.android.com/develop/ui/compose/accessibility/api-defaults">Compose
 accessibility defaults</a> to validate implementation on each
 platform.</p>
+<h2 id="native-review-revision--18-december">Native review revision · 18
+December</h2>
+<p>Today retains the lakeside illustration. The date and two-line
+greeting sit inside its upper left corner. The original paper texture
+shows through warm morning light from 05:00, a blue afternoon sky from
+noon and rose evening light from 17:00. At 21:00 a crescent moon, stars
+and lit cabin windows appear. The local app clock controls the light,
+even while looking back. The selected date controls the heading and
+daily variation.</p>
+<p>Use the calendar control above the week to jump to a day or move one
+week at a time. Only the day number gets the selection circle. Previous
+activity appears inline and Today returns to the current date. The tab
+name stays familiar. The illustrated letter card keeps its supporting
+text and the empty log explains the first action.</p>
+<p>Phones use portrait. Larger windows retain rotation. SwiftUI presents
+paired columns at tablet widths. Compose centres a reading column up to
+680 dp. The banner uses the full column width. The title, navigation
+icon, profile action, controls and surfaces use native conventions.
+Android uses <a
+href="https://developer.android.com/develop/ui/compose/components/segmented-button">Material
+3 segmented buttons</a> for short mutually exclusive choices and <a
+href="https://developer.android.com/develop/ui/compose/components/datepickers">Material
+date pickers</a> for calendar selection.</p>
 <h2>Colour samples</h2><div class="samples"><div class="card" style="background:#F6F7F4;color:#192720"><strong>iOS light</strong><div style="background:#FFFFFF">Run 250 miles<br><small style="color:#56675E">4 of 250 miles</small></div><div style="background:#F6E9D4">December letter</div><div style="background:#17644A;color:#FFFFFF">Save activity</div></div><div class="card" style="background:#F9FAF3;color:#19201C"><strong>Android light</strong><div style="background:#EEF2E9">Run 250 miles<br><small style="color:#4D5D54">4 of 250 miles</small></div><div style="background:#F6E9D4">December letter</div><div style="background:#216A4D;color:#FFFFFF">Save activity</div></div><div class="card" style="background:#101913;color:#F0F5EF"><strong>Dark</strong><div style="background:#1C2921">Run 250 miles<br><small style="color:#BBCBC0">4 of 250 miles</small></div><div style="background:#402F22">December letter</div><div style="background:#9EDBB8;color:#133424">Save activity</div></div></div><p>Component samples use the shared token values. The screenshots above remain the original V4 light references.</p></section><section id="part3"><div class="cap">04 / Architecture</div><h1 id="technical-specification">Technical specification</h1>
 <h2 id="implemented-architecture">Implemented architecture</h2>
 <p>A single Gradle build includes the Android app and Kotlin
@@ -1178,6 +1218,52 @@ compatibility, planner and journal round-trip, and corrected activity
 totals across a weekly boundary after a file reload. All four passed.
 These are integration tests and do not establish full end-to-end UI
 coverage.</p>
+<h2 id="native-review-build--18-december-2026">Native review build · 18
+December 2026</h2>
+<p>The galleries above show the previous V4 builds. The current review
+build adds a calendar above the week, highlights only the selected day
+number, restores the letter caption and first-log help, and puts the
+date on the changing illustration.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shared JVM rules</td>
+<td>14 passed, including the hour boundaries and daily greeting
+variants</td>
+</tr>
+<tr>
+<td>Android adapter</td>
+<td>7 passed, including a plan crossing into January</td>
+</tr>
+<tr>
+<td>Pixel 7 Pro</td>
+<td>Debug APK installed as an update over wireless ADB. Package manager
+confirmed the update.</td>
+</tr>
+<tr>
+<td>iOS 27.3</td>
+<td>The ARM64 simulator app and test bundle built from source, including
+the asset catalogue. All 5 hosted XCTest cases passed.</td>
+</tr>
+<tr>
+<td>iPhone 16 simulator</td>
+<td>Verified the existing journal opened in Today with the morning
+scene, day selection and empty-log instructions.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For hands-on review, open a past date, return to Today, create a
+next-year goal and use the profile debug clock to compare 31 December
+with 1 January. Check the Android keyboard gap, touch feedback, larger
+font sizes and tablet layouts on representative devices. Automated tests
+cover the planner and native data adapters. They do not exercise every
+gesture or confirm notification delivery.</p>
 </section><section id="part6"><div class="cap">07 / Native decision</div><h1 id="adr-001--native-presentation-with-a-shared-domain">ADR 001 ·
 Native presentation with a shared domain</h1>
 <p><strong>Status</strong> — Accepted and implemented in the starters.
