@@ -1,0 +1,233 @@
+import SwiftUI
+import DearCore
+
+struct ActivityEditor: Identifiable {
+    let goal: Goal
+    var existing: Activity? = nil
+    let id = UUID()
+}
+
+#if os(macOS)
+extension Color {
+    static let forest = Color(nsColor:NSColor(name:nil) { appearance in
+        appearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua ? NSColor(red:0.62,green:0.86,blue:0.72,alpha:1):NSColor(red:0.09,green:0.39,blue:0.29,alpha:1)
+    })
+    static let canvas = Color(nsColor:.windowBackgroundColor)
+}
+extension View {
+    func decimalEntry() -> some View { self }
+    func inlineTitle() -> some View { self }
+}
+#else
+extension View {
+    func decimalEntry() -> some View {keyboardType(.decimalPad)}
+    func inlineTitle() -> some View {navigationBarTitleDisplayMode(.inline)}
+}
+extension Color {
+    static let forest = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(red:0.62,green:0.86,blue:0.72,alpha:1) : UIColor(red:0.09,green:0.39,blue:0.29,alpha:1)
+    })
+    static let canvas = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(red:0.063,green:0.098,blue:0.075,alpha:1) : UIColor(red:0.965,green:0.969,blue:0.957,alpha:1)
+    })
+}
+#endif
+@main struct DecemberApp: App {
+    var body: some Scene { WindowGroup { Home().tint(.forest) } }
+}
+struct Art: View {
+    let name: String
+    var body: some View { Image(name).resizable().scaledToFit().frame(width:34,height:34).accessibilityHidden(true) }
+}
+struct Home: View {
+    @StateObject var model = Store()
+    @Environment(\.scenePhase) var phase
+    var body: some View {
+        Group {
+            if !model.ready { Button("Retry opening local journal") { model.load() } }
+            else if model.welcome { Start() }
+            else {
+                TabView(selection:$model.tab) {
+                    Today().tabItem { Label("Today",systemImage:"house") }.tag(0)
+                    Goals().tabItem { Label("Goals",systemImage:"scope") }.tag(1)
+                    Year().tabItem { Label("My year",systemImage:"square.grid.2x2") }.tag(2)
+                    Insights().tabItem { Label("Insights",systemImage:"chart.bar") }.tag(3)
+                    Letters().tabItem { Label("Letter",systemImage:"envelope") }.tag(4)
+                }
+            }
+        }
+        .safeAreaInset(edge:.top) {
+            if model.undo != nil {
+                HStack { Text("Entry removed"); Spacer(); Button("Undo"){model.restore()}; Button("Dismiss"){model.undo=nil} }.padding().background(.bar)
+            }
+            if !model.issue.isEmpty { Text(model.issue).foregroundStyle(.red) }
+        }
+        .sheet(item:$model.route) { item in
+            NavigationStack {
+                screen(item.destination)
+                    .safeAreaInset(edge:.bottom) { if !model.issue.isEmpty { Text(model.issue).foregroundStyle(.red) } }
+                    .toolbar { ToolbarItem(placement:.cancellationAction) { Button("Close"){model.route=nil} } }
+            }.id(item.id)
+        }
+        .environmentObject(model)
+        .preferredColorScheme(model.journal.theme == "Dark" ? .dark : model.journal.theme == "Light" ? .light : nil)
+        .task {
+            model.load()
+            #if DD_HOST_SMOKE && os(macOS)
+            await verifyHost(model)
+            #endif
+        }
+        .onChange(of:phase) {
+            if phase == .active {
+                if model.ready { model.now = .now; model.reconcile() } else { model.load() }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for:.NSCalendarDayChanged)) { _ in model.now = .now; model.reconcile() }
+    }
+    @ViewBuilder func screen(_ d:Destination) -> some View {
+        switch d {
+        case .settings: SettingsPanel()
+        case .pins: Pins(selected:model.pins)
+        case .plan(let g): Plan(g:g)
+        case .detail(let id): if let g=model.goal(id){Detail(g:g)}
+        case .pace(let g): Pace(g:g)
+        case .log(let g,let existing,let date):
+            Entry(editor:ActivityEditor(goal:g,existing:existing),date:date) { goal in
+                let deleted = existing.flatMap { old in goal.entries.contains(where:{$0.id == old.id}) ? nil : old }
+                model.save(goal,activity:true,deleted:deleted)
+            }
+        case .history(let date): History(date:date)
+        case .celebrate(let g): Celebrate(g:g)
+        case .memory(let item): Reflect(item:item)
+        case .square(let i): TileEditor(index:i,tile:model.tile(i))
+        }
+    }
+}
+struct Brand:View {
+    var body:some View { HStack { Art(name:"envelope"); Text("Dear December").font(.system(.title2,design:.serif).bold().italic()).foregroundStyle(Color.forest) } }
+}
+struct Start:View {
+    @EnvironmentObject var m:Store
+    @State var wish=""
+    @State var clarify=false
+    var body:some View {
+        ScrollView {
+            VStack(spacing:18) {
+                Brand()
+                Image("landscape").resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:20)).accessibilityHidden(true)
+                Text("What would you love to do this year?").font(.largeTitle.bold()).multilineTextAlignment(.center)
+                Text("Start with one wish. We’ll help you turn it into a plan you can change along the way.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                TextField("This year, I want to…",text:$wish).padding().background(.background,in:RoundedRectangle(cornerRadius:14))
+                LazyVGrid(columns:[GridItem(.adaptive(minimum:145))]) {
+                    ForEach(["Read 12 books","Run 250 miles","Drink more water","Save £3,000"],id:\.self) { s in
+                        Button { m.open(.plan(Goal.suggest(s))) } label: {
+                            HStack { Art(name:Goal.suggest(s).art); Text(s).font(.subheadline); Spacer() }.padding(8).background(.background,in:RoundedRectangle(cornerRadius:12))
+                        }.buttonStyle(.plain)
+                    }
+                }
+                Button {
+                    let name=wish.trimmingCharacters(in:.whitespacesAndNewlines)
+                    if name.lowercased().contains("read") && !name.contains(where:{$0.isNumber}) && !name.lowercased().contains("day") { clarify=true }
+                    else { m.open(.plan(Goal.suggest(name))) }
+                } label: { Text("Continue").frame(maxWidth:.infinity) }
+                    .buttonStyle(.borderedProminent).controlSize(.large).disabled(wish.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+                    .confirmationDialog("What should we track?",isPresented:$clarify,titleVisibility:.visible) {
+                        Button("Books finished") { var g=Goal.suggest("Read 12 books");g.title=wish;m.open(.plan(g)) }
+                        Button("Daily reading") { var g=Goal.suggest("Read daily");g.title=wish;g.type = .daily;g.target=nil;m.open(.plan(g)) }
+                    }
+                Button(m.journal.started ? "Back to Today" : "Explore first") {
+                    if m.change({$0.started=true}) { m.welcome=false;m.tab=0 }
+                }
+                Text("Saved on this device").font(.footnote).foregroundStyle(.secondary)
+            }.padding().frame(maxWidth:600)
+        }.background(Color.canvas).scrollDismissesKeyboard(.interactively)
+    }
+}
+struct GoalRow:View {
+    @EnvironmentObject var m:Store
+    let g:Goal
+    var action=true
+    var body:some View {
+        let p=m.status(g)
+        HStack {
+            Button { m.open(.detail(g.id)) } label: {
+                HStack {
+                    Art(name:g.art)
+                    VStack(alignment:.leading,spacing:5) {
+                        Text(g.title).bold()
+                        Text(m.caption(g)).font(.footnote)
+                        if !g.kind.binary { ProgressView(value:min(1,max(0,p.fraction))) }
+                        if g.sessions>0 { Text("\(p.sessions) of \(g.sessions) sessions this week").font(.caption) }
+                        if let t=g.reminder { Label(t.formatted(date:.omitted,time:.shortened),systemImage:"bell").font(.caption) }
+                    }
+                    Spacer()
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if action && !g.paused {
+                Button { m.log(g) } label: {
+                    Image(systemName:g.kind.binary ? (p.done ? "checkmark.circle.fill":"circle") : g.kind == .project ? "checklist":"plus.circle.fill").font(.title2).frame(width:44,height:44)
+                }.buttonStyle(.borderless).accessibilityLabel((g.kind.binary && p.done ? "Undo ":"Log ")+g.title)
+            }
+        }
+    }
+}
+struct LogRow:View {
+    @EnvironmentObject var m:Store
+    let item:Logged
+    var body:some View {
+        Button { m.open(.log(item.goal,item.activity,.now)) } label: {
+            HStack {
+                VStack(alignment:.leading) {
+                    Text(item.activity.note.isEmpty ? item.goal.title:item.activity.note)
+                    Text(item.activity.day+" · "+item.activity.amount.formatted()+" "+item.goal.unit).font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName:"chevron.right").font(.caption)
+            }.padding(.vertical,6)
+        }.buttonStyle(.plain).accessibilityHint("Edit activity")
+    }
+}
+struct Today:View {
+    @EnvironmentObject var m:Store
+    @State var expanded=false
+    var body:some View {
+        let goals=m.goals.filter{!$0.paused}.sorted{m.rank($0)>m.rank($1)}
+        ScrollView {
+            VStack(spacing:15) {
+                HStack {
+                    Brand()
+                    Spacer()
+                    Button { m.open(.settings) } label:{Image(systemName:"person.crop.circle").font(.title2).frame(width:44,height:44)}.accessibilityLabel("Preferences")
+                }
+                Image("landscape").resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:20)).overlay(alignment:.topLeading) {
+                    Text((m.journal.name ?? "").isEmpty ? "A little\nprogress.":"Hello,\n"+(m.journal.name ?? "")).font(.system(.title,design:.serif).italic()).foregroundStyle(Color(red:0.1,green:0.24,blue:0.18)).padding()
+                }
+                Week()
+                HStack { Text("Today’s focus").font(.title2.bold()); Spacer(); Button("+ New goal"){ m.welcome = true } }
+                if goals.isEmpty { Text("Start a goal or resume one from Goals.") }
+                ForEach(Array(goals.prefix(expanded ? goals.count:4))) { g in GoalRow(g:g).padding().background(.background,in:RoundedRectangle(cornerRadius:16)) }
+                if goals.count>4 { Button(expanded ? "Show less":"Show all \(goals.count)"){expanded.toggle()} }
+                HStack { Text("Logged today").font(.headline);Spacer();Button("History"){m.open(.history(nil))} }
+                ForEach(m.logs.filter{$0.activity.day == Activity.key(m.now)}.prefix(3)) { LogRow(item:$0) }
+                Button { m.tab=4 } label:{HStack { Text("Your December letter");Spacer();Art(name:"envelope") }.padding().background(Color.orange.opacity(0.13),in:RoundedRectangle(cornerRadius:16))}
+            }.padding().frame(maxWidth:600)
+        }.background(Color.canvas)
+    }
+}
+struct Week:View {
+    @EnvironmentObject var m:Store
+    var body:some View {
+        let dates=Calendar.local.dateInterval(of:.weekOfYear,for:m.now)!
+        let logged=Set(m.logs.map{$0.activity.day})
+        HStack {
+            ForEach(0..<7,id:\.self) { n in
+                let d=Calendar.local.date(byAdding:.day,value:n,to:dates.start)!
+                Button { m.open(.history(d)) } label:{
+                    VStack { Text(d.formatted(.dateTime.weekday(.narrow))); Text(d.formatted(.dateTime.day())).bold()
+                        Circle().fill(logged.contains(Activity.key(d)) ? Color.forest:.clear).frame(width:5,height:5)
+                    }.frame(maxWidth:.infinity).background(Calendar.local.isDateInToday(d) ? Color.forest.opacity(0.15):.clear,in:Capsule())
+                }.disabled(d>m.now).accessibilityLabel(d.formatted(date:.complete,time:.omitted))
+            }
+        }
+    }
+}

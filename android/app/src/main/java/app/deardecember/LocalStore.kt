@@ -1,0 +1,100 @@
+package app.deardecember
+
+import android.app.Application
+import android.util.AtomicFile
+import androidx.compose.runtime.*
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.*
+import org.json.*
+import java.time.LocalDate
+
+private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+private fun JSONObject.strings(k: String) = optJSONArray(k)?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
+
+private fun Journal.encode() = JSONObject().put("version", 1).put("started", started)
+    .put("name", name).put("theme", theme).put("pins", JSONArray(pins))
+    .put("letter", letter).put("sealed", sealed)
+    .put("memories", JSONArray(memories.map {
+        JSONObject().put("title", it.title).put("note", it.note).put("day", it.day)
+    }))
+    .put("board", JSONArray(board.map {
+        JSONObject().put("position", it.position).put("goal", it.goal).put("label", it.label).put("checked", it.checked)
+    }))
+    .put("goals", JSONArray(goals.map { g ->
+        JSONObject().put("id", g.id).put("title", g.title).put("target", g.target.toPlainString())
+            .put("category", g.category).put("kind", g.kind).put("deadline", g.deadline.toString())
+            .put("created", g.created.toString()).put("reminder", g.reminder).put("reward", g.reward)
+            .put("parent", g.parent).put("source", g.source).put("steps", JSONArray(g.steps))
+            .put("initial", g.initial.toPlainString()).put("pace", g.pace).put("period", g.period)
+            .put("paused", g.paused).put("archived", g.archived)
+            .put("unit", g.unit).put("sessions", g.sessions).put("entries", JSONArray(g.entries.map {
+                JSONObject().put("id", it.id).put("day", it.day.toString()).put("value", it.value.toPlainString()).put("note", it.note).put("step", it.step)
+            }))
+    })).toString().toByteArray()
+
+internal fun decode(data: JSONObject): Journal {
+    require(data.getInt("version") == 1)
+    return Journal(data.getBoolean("started"), data.getJSONArray("goals").objects().map { g ->
+        Goal(g.getString("title"), g.getString("unit"), g.getString("target").toBigDecimal(),
+            g.getInt("sessions"), g.getJSONArray("entries").objects().map {
+                Entry(LocalDate.parse(it.getString("day")), it.getString("value").toBigDecimal(), it.getString("id"), it.optString("note", ""), it.optString("step"))
+            }, g.getString("id"), g.optString("kind", if (g.getString("unit").isBlank()) "daily" else "target"),
+            g.optString("category", "Personal"),
+            LocalDate.parse(g.optString("deadline", "${LocalDate.now().year}-12-31")),
+            LocalDate.parse(g.optString("created", LocalDate.now().toString())),
+            g.optString("reminder"), g.optString("reward"), g.optString("parent"), g.optString("source"),
+            g.strings("steps"), g.optString("initial", "0").toBigDecimal(), g.optString("pace"),
+            g.optString("period", "week"), g.optString("paused"), g.optBoolean("archived"))
+    }, data.optString("name"), data.optString("theme", "System"), data.strings("pins"),
+        data.optString("letter"), data.optBoolean("sealed"),
+        data.optJSONArray("memories")?.objects()?.map {
+            Memory(it.getString("title"), it.getString("note"), it.getString("day"))
+        }.orEmpty(),
+        data.optJSONArray("board")?.objects()?.map {
+            Square(it.getInt("position"), it.getString("goal"), it.getString("label"), it.getBoolean("checked"))
+        }.orEmpty())
+}
+
+class LocalStore(app: Application) : AndroidViewModel(app) {
+    private val file = AtomicFile(app.noBackupFilesDir.resolve("journal.json"))
+    var data by mutableStateOf<Journal?>(null)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var error by mutableStateOf("")
+    init { load() }
+    fun load() = viewModelScope.launch {
+        error = ""
+        try {
+            data = withContext(Dispatchers.IO) {
+                if (file.baseFile.exists()) decode(JSONObject(String(file.readFully()))) else Journal()
+            }
+            data?.let { reconcile(it) }
+        } catch (e: Exception) { error = "Could not open your journal. Your file has been preserved." }
+    }
+
+    private fun reconcile(journal: Journal) {
+        runCatching { Reminders.schedule(getApplication(), journal) }
+            .onFailure { error = "Your journal is safe. Check reminder settings." }
+    }
+
+    fun save(next: Journal, after: () -> Unit = {}) {
+        if (busy || data == null) return
+        busy = true
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val bytes = next.encode()
+                    val stream = file.startWrite()
+                    try { stream.write(bytes); file.finishWrite(stream) }
+                    catch (e: Exception) { file.failWrite(stream); throw e }
+                }
+                data = next
+                reconcile(next)
+                after()
+            } catch (e: Exception) { error = "Could not save. Check storage and try again." }
+            finally { busy = false }
+        }
+    }
+}

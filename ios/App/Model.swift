@@ -1,0 +1,157 @@
+import Foundation
+import DearCore
+
+struct Activity: Codable, Identifiable {
+    var id = UUID()
+    var day: String
+    var amount: Decimal
+    var note = ""
+    var record: ActivityRecord {
+        ActivityRecord(id: id.uuidString, day: day, amount: NSDecimalNumber(decimal: amount).stringValue, note: note)
+    }
+    var date: Date? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+    }
+    static func key(_ date: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        let parts = calendar.dateComponents([.year,.month,.day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+    }
+}
+struct Goal: Codable, Identifiable {
+    var id = UUID()
+    var title: String
+    var art: String
+    var target: Decimal?
+    var unit: String
+    var sessions = 0
+    var entries = [Activity]()
+    var type:Kind?
+    var kind:Kind { type ?? (target == nil ? .daily : .target) }
+    var cat:String?
+    var parent, source: UUID?
+    var initial, rate:Decimal?
+    var period:String?
+    var reminder, deadline, resume: Date?
+    var rateUntil:Date?
+    var displayRate:String? { (rateUntil ?? Date.distantFuture) > .now ? rate?.formatted():nil }
+    var archived:Bool?
+    var paused:Bool { archived == true || (resume ?? Date.distantPast) > .now }
+    var steps:[Milestone]?
+    var reward:String?
+    var spec: PlanSpec {
+        let val = kind == .project ? String(steps?.count ?? 0) : (target ?? 1).canonical
+        return PlanSpec(kind:kind.code,unit:unit,target:val,initial:(initial ?? 0).canonical,
+                        end:Activity.key(deadline ?? Calendar.endOfYear(.now)),period:period ?? "week",
+                        sessions:Int32(clamping:sessions),factor:(target ?? 1).canonical)
+    }
+    private var records: [ActivityRecord] { entries.map { $0.record } }
+    func progress(_ now: Date) -> ProgressSummary {
+        GoalEngine.shared.summary(records: records, today: Activity.key(now), target: NSDecimalNumber(decimal: target ?? 1).stringValue)
+    }
+    // Retain the existing UUIDs and decimal storage. Fail closed if bridging fails.
+    private mutating func apply(_ updated: [ActivityRecord]) -> Bool {
+        let mapped = updated.compactMap { item -> Activity? in
+            guard let id = UUID(uuidString: item.id),
+                  let value = Decimal(string: item.amount, locale: Locale(identifier:"en_US_POSIX")) else { return nil }
+            return Activity(id: id, day: item.day, amount: value, note: item.note)
+        }
+        guard mapped.count == updated.count else { return false }
+        entries = mapped
+        return true
+    }
+    @discardableResult mutating func toggle(_ now: Date) -> Bool {
+        let updated = GoalEngine.shared.toggle(records: records, today: Activity.key(now), id: UUID().uuidString)
+        return updated.count != entries.count && apply(updated)
+    }
+    mutating func upsert(_ entry: Activity, now: Date = .now) -> Bool {
+        let updated = GoalEngine.shared.upsert(records: records, entry: entry.record, today: Activity.key(now), habit: kind == .daily)
+        guard let accepted = updated.first(where: { $0.id == entry.id.uuidString }),
+              accepted.day == entry.day, accepted.note == entry.note,
+              Decimal(string: accepted.amount, locale: Locale(identifier:"en_US_POSIX")) == entry.amount else { return false }
+        return apply(updated)
+    }
+    mutating func remove(_ id: UUID) -> Bool {
+        let updated = GoalEngine.shared.remove(records: records, id: id.uuidString)
+        return updated.count < entries.count && apply(updated)
+    }
+    static func suggest(_ title: String) -> Goal {
+        let plan = Planner.shared.suggest(text:title,today: Activity.key(.now))
+        let art = GoalEngine.shared.suggest(text:title).art
+        let k = Kind.allCases.first { $0.code == plan.kind } ?? .daily
+        let value = Decimal(string: plan.target,locale:Locale(identifier:"en_US_POSIX"))
+        var g = Goal(title:title,art:art,target:k == .daily ? nil : value,unit:plan.unit,sessions:Int(plan.sessions))
+        g.type = k
+        g.period = plan.period
+        g.cat = art == "shoe" || art == "water" ? "Health" : "Personal"
+        if k == .project {
+            let labels = title.lowercased().contains("portfolio") ? ["Choose my best work","Write case studies","Publish my portfolio"] : ["Research options","Make a plan","Complete the final step"]
+            g.steps = labels.map { Milestone(title:$0) }
+        }
+        return g
+    }
+}
+extension Kind {
+    var code:String { String(describing:self) }
+}
+struct Journal: Codable {
+    var version = 1
+    var started = false
+    var letter: String?
+    var goals = [Goal]()
+    var pins:[UUID]?
+    var board:[String:Square]?
+    var memories:[Memory]?
+    var sealed:Date?
+    var name, theme:String?
+}
+struct Repository {
+    let file: URL
+    func load() throws -> Journal {
+        guard FileManager.default.fileExists(atPath:file.path) else { return Journal() }
+        let data = try JSONDecoder().decode(Journal.self, from: Data(contentsOf:file))
+        guard data.version == 1 else { throw CocoaError(.fileReadCorruptFile) }
+        return data
+    }
+    func save(_ data: Journal) throws {
+        var folder = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        var options = URLResourceValues()
+        options.isExcludedFromBackup = true
+        try folder.setResourceValues(options)
+        let json = try JSONEncoder().encode(data)
+        #if os(iOS)
+        try json.write(to:file,options:[.atomic,.completeFileProtection])
+        #else
+        try json.write(to:file,options:.atomic)
+        #endif
+    }
+}
+
+enum Kind:String,CaseIterable,Codable {
+    case daily="Daily habit", weekly="Weekly routine", monthly="Monthly routine", target="Amount by date", limit="Monthly limit", once="One-off", project="Project", measure="Measurement", linked="Linked amount"
+    var numeric:Bool { [.target,.limit,.measure,.linked].contains(self) }
+    var binary:Bool { [.daily,.once].contains(self) }
+}
+struct Milestone:Codable,Identifiable { var id = UUID(); var title:String }
+struct Memory:Codable,Identifiable { var id = UUID(); var title:String; var text:String; var created = Date.now }
+struct Square:Codable { var title = ""; var goal:UUID?; var done = false }
+extension Calendar {
+    static var local:Calendar {
+        var c = Calendar(identifier:.gregorian)
+        c.timeZone = .autoupdatingCurrent
+        c.firstWeekday = 2
+        return c
+    }
+    static func endOfYear(_ now:Date) -> Date {
+        local.dateInterval(of:.year,for:now)!.end.addingTimeInterval(-1)
+    }
+}
+extension Decimal {
+    var canonical:String { NSDecimalNumber(decimal:self).stringValue }
+}

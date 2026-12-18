@@ -1,0 +1,74 @@
+import XCTest
+import DearCore
+@testable import DearDecember
+
+final class BridgeTests: XCTestCase {
+    private var now: Date { Activity(day: "2027-04-15", amount: 1).date! }
+
+    func testWeeklyCorrectionsAndRelaunch() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let repo = Repository(file: folder.appending(path: "local.json"))
+        var run = Goal.suggest("Run 250 miles")
+        XCTAssertEqual(run.target, 250)
+        var event = Activity(day: "2027-04-15", amount: 4)
+        XCTAssertTrue(run.upsert(event, now: now))
+        XCTAssertTrue(run.upsert(event, now: now))
+        XCTAssertEqual(run.progress(now).sessions, 1)
+        XCTAssertEqual(run.progress(now).fraction, 0.016, accuracy: 0.0001)
+        event.amount = 6
+        event.day = "2027-04-11"
+        event.note = "Park loop"
+        XCTAssertTrue(run.upsert(event, now: now))
+        try repo.save(Journal(started: true, goals: [run]))
+        let stored = try repo.load()
+        var loaded = try XCTUnwrap(stored.goals.first)
+        XCTAssertEqual(loaded.entries.first?.note, event.note)
+        XCTAssertEqual(loaded.progress(now).total, "6")
+        XCTAssertEqual(loaded.progress(now).sessions, 0)
+        XCTAssertTrue(loaded.remove(event.id))
+        XCTAssertTrue(loaded.entries.isEmpty)
+    }
+
+    func testExistingJournal() throws {
+        let legacy = """
+        {"version":1,"started":true,"letter":"Hello","goals":[{"title":"Read 12 books","id":"b123b08c-37de-446e-9216-2b734b3d51a1","art":"book","target":12,"unit":"books","sessions":0,"entries":[{"id":"1ff19835-55ca-4823-9ef1-828bc690c1df","day":"2027-04-10","amount":2,"note":"Mysteries"}]}]}
+        """
+        let journal = try JSONDecoder().decode(Journal.self, from: Data(legacy.utf8))
+        XCTAssertEqual(journal.letter, "Hello")
+        XCTAssertEqual(journal.goals.first?.progress(now).total, "2")
+    }
+
+    func testDailyAndSavings() {
+        var water = Goal.suggest("Drink more water")
+        XCTAssertNil(water.target)
+        XCTAssertTrue(water.toggle(now))
+        XCTAssertTrue(water.progress(now).checked)
+        XCTAssertFalse(water.upsert(Activity(day: "2027-04-15", amount: 1), now: now))
+        XCTAssertFalse(water.upsert(Activity(day: "2027-04-16", amount: 1), now: now))
+        XCTAssertTrue(water.toggle(now))
+        XCTAssertTrue(water.entries.isEmpty)
+        XCTAssertEqual(Goal.suggest("Save £3,000").target, 3000)
+    }
+
+    func testV4PlannerAndRoundTrip() throws {
+        let weekly = Goal.suggest("Exercise three times a week")
+        XCTAssertEqual(weekly.kind, .weekly)
+        XCTAssertEqual(weekly.target, 3)
+        let source = Goal.suggest("Save £3,000")
+        var linked = Goal.suggest("Relax 20 minutes per hour worked")
+        linked.source = source.id
+        let result = Planner.shared.progress(plan:linked.spec, records:[], today:"2027-04-15", sourceTotal:"2")
+        XCTAssertEqual(result.target,"40")
+        let memory = Memory(title:"April",text:"Tried pottery")
+        var journal = Journal(started:true,goals:[weekly,source,linked])
+        journal.memories = [memory]
+        journal.pins = [weekly.id]
+        journal.board = ["0":Square(goal:source.id)]
+        let saved = try JSONDecoder().decode(Journal.self,from:JSONEncoder().encode(journal))
+        XCTAssertEqual(saved.goals.last?.source,source.id)
+        XCTAssertEqual(saved.pins?.first,weekly.id)
+        XCTAssertEqual(saved.memories?.first?.text,"Tried pottery")
+        XCTAssertEqual(saved.board?["0"]?.goal,source.id)
+    }
+}

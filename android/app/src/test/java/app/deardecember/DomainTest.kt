@@ -1,0 +1,35 @@
+package app.deardecember
+
+import org.junit.Test
+import org.junit.Assert.*
+import java.time.LocalDate
+
+class DomainTest {
+    private val day = LocalDate.of(2027,4,15)
+    @Test fun running() {
+        val entry = Entry(day, 4.toBigDecimal())
+        val g = suggest("Run 250 miles").record(entry, day).record(entry, day)
+        val p = g.progress(day)
+        assertEquals(0.016, p.fraction, 0.00001)
+        assertEquals(3, g.sessions)
+        assertEquals(1, p.sessions)
+        assertEquals("4", p.weekTotal)
+        assertEquals(0, g.progress(day.plusDays(7)).sessions)
+        val changed = g.record(entry.copy(value = 6.toBigDecimal(), day = day.minusDays(4), note = "Park"), day)
+        assertEquals("6", changed.progress(day).total)
+        assertEquals(0, changed.progress(day).sessions)
+        assertEquals("Park", changed.entries.single().note)
+        assertEquals("0", changed.remove(entry.id).progress(day).total)
+    }
+    @Test fun water() {
+        val g = suggest("Drink more water").toggle(day)
+        assertTrue(g.progress(day).checked)
+        assertFalse(g.toggle(day).progress(day).checked)
+        assertEquals(1, g.record(Entry(day, 1.toBigDecimal()), day).entries.size)
+        assertEquals(1, g.record(Entry(day.plusDays(1), 1.toBigDecimal()), day).entries.size)
+    }
+    @Test fun presets() {
+        assertEquals(3000.toBigDecimal(), suggest("Save £3,000").target)
+        assertEquals("books", suggest("Read 12 books").unit)
+    }
+}

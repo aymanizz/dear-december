@@ -1,0 +1,83 @@
+# Verification and engineering handoff
+
+Build the common tests first, then test both native adapters against the shared implementation. Use the shared assets and palette with a local repository. Do not add a WebView, sign-in, sample history, fixed dates or real external writes. Include build instructions, tests, limitations and an implementation status. Preserve a path to the full release model. The cases below are acceptance criteria, not claims about passing tests.
+
+| Test | Requirements | Given and expected result |
+|---|---|---|
+| T01 | F01–04 | Clean install offline, skip, replay, choose water. Save once through rapid taps. Relaunch shows one goal and no account dialog. |
+| T02 | F02–06 | Enter “Run 250 miles”. Set three sessions. Log 4 miles. Expect 4/250, 1.6%, weekly 4 and one run. Edit to 6. Count stays one. Move to previous week. Total stays 6, current week zero. |
+| T03 | F07–11 | £500 cap with £285 spent leaves £215. 80 → 75 against 70 yields 50%. Two hours at 20 yields 40 minutes. Reject a cycle or currency mismatch. Rename a completed step and preserve its ID. |
+| T04 | F12–15 | Add 20 goals, pin three and pause one. No paused reminder. A 4-unit deficit over four full weeks adds one per week then expires. Archive and restore retain events. |
+| T05 | F13, F16–17 | Leap day review, timezone travel, midnight, Monday and month reset. No historical date drift. Denied notification permission leaves goal usable. Check removal and undo across pixels, bingo and totals. |
+| T06 | F18–20 | Empty Insights contains no invented streak. Seal and reopen at year boundary. Screen reader exposes dates and amounts. Switch system appearance during sheet entry at 200% text with keyboard open. |
+| T07 | F21–22 | Export Unicode, commas, newlines, formula-like names and negative measurements. Parse without evaluation. Repeat publish, edit, delete, cancel mid-stage and relink. Same row IDs, no private text, no unrelated cell changes. |
+| T08 | F22–23 | Enable either connection alone. Change accounts while offline. Revoke permission or return 429. Jobs never cross accounts and local logging continues. Disconnect cancels retries. |
+| T09 | F23–24 | Restore Android to iOS and reverse using a disposable tenant. Wrong key, corrupt tag, bad references, unsupported version and interrupted swap leave local records intact. Verify the selected revision and no immediate outbound writes. |
+| T10 | All | Run offline first, system light and dark, compact and large screens, changed locale, screen reader, interrupted launch and storage exhaustion. Record device, OS, build, outcome and residual issues. |
+
+## Delivery order
+
+1. Both platforms implement T01 and the first log in T02. Use platform-specific V4 screens and shared images. Record real build/test output.
+2. Add migrations, full relationships, dates and lifecycle. Complete T02–06 before touching production Google data.
+3. Use fake transports for T07–09, then developer-owned test accounts only. Obtain signing, OAuth registrations, security review and privacy approval before distribution.
+
+Shared machine-readable scenarios live in shared/scenarios.json. Use the supplied clock only in tests. The short event keys identify fixture objects and should map deterministically to UUIDs in the test adapter.
+
+
+## Migration gates
+
+- Build core JVM tests without an Android SDK using the coreOnly project property. Check that both native adapters import the same GoalEngine.
+- Load a v1 journal with old IDs and a missing Android note. Add a dated note, relaunch and ensure every previous entry is unchanged. Verify corrections across Sunday/Monday, rejected duplicates and cancel/undo.
+- Use the iOS bridge tests for Swift name mapping and v1 JSON round trips. Build the Android application and both Apple architecture families. Apply T01–04 to light and dark themes on real devices before release.
+
+## Native verification · 18 December 2026
+
+| Check | Observed result |
+|---|---|
+| Shared rules | 12 common cases passed on JVM and the same 12 on Kotlin/Native macOS ARM64. |
+| Android | SDK 34 debug APK assembled. All 6 app unit tests passed. |
+| Apple frameworks | Debug device ARM64, simulator ARM64 and macOS ARM64 built. |
+| Swift bridge | 4 XCTest cases passed against the generated macOS framework, including an older journal and V4 planning. |
+| iOS | A fresh iPhone 16 simulator running iOS 27.3 launched the SwiftUI app. Four hosted XCTest cases passed with zero failures. |
+| SwiftUI host | Two macOS launches with an isolated test journal. The harness checked a visible window, saved a four-mile activity, selected all five tabs and verified the activity after relaunch. |
+
+The Apple host harness changes application state programmatically. It does not test touch gestures, iOS file protection or notification delivery. The simulator run below covers SwiftUI launch and the Kotlin bridge. Physical iPhone testing, notification delivery and gesture coverage remain outstanding.
+
+### Scope and release checks
+
+Both apps include first-run suggestions and plan review, Today, Goals, My year, Insights and Letter. The shared planner supports daily, weekly and monthly check-ins, quantity targets, limits, measurements, projects, one-offs and linked amounts. Native screens handle pinning, reminders, goal relationships, dated corrections, yearly views, reflection and letter writing. Journals remain local. Google Sheets publishing and encrypted Drive backup are specified separately and have no active connections.
+
+Use T01–06 to verify each interaction, especially ambiguous wishes, relationship edits, calendar boundaries, notification delivery, large text and screen readers. The current rules use Monday weeks and pattern-based English suggestions. The local files hold a current letter and board. Database migration, multi-year retention and integration tests T07–09 remain release work. Build commands are in the platform READMEs.
+
+## Android emulator walkthrough
+
+Captured on Android 11 (API 30, ARM64, 720 × 1520). The debug APK installed on a clean virtual device. Selecting the running example opened a 250-mile plan with three weekly sessions. Saving four miles, force-stopping the process and launching again restored the four-mile entry. System dark mode applied across all five tabs. The Android crash log remained empty during this run.
+
+| First launch | Plan review | Activity |
+|---|---|---|
+| ![Welcome](images/Android-Welcome.png) | ![Suggested plan](images/Android-Wish.png) | ![Logging four miles](images/Android-Amount.png) |
+
+| After restart | Dark appearance | Goals |
+|---|---|---|
+| ![Restored activity](images/Android-Restored.png) | ![Today in dark mode](images/Android-Dark.png) | ![Goal list](images/Android-Goals.png) |
+
+| My year | Insights | Letter |
+|---|---|---|
+| ![One active day](images/Android-Year.png) | ![Insight summary](images/Android-Insights.png) | ![Letter](images/Android-Letter.png) |
+
+
+## iOS simulator walkthrough
+
+Captured on a fresh iPhone 16 simulator with iOS 27.3 (ARM64, 1179 × 2556). The first build rendered blank illustration areas. Compiling the seven images into an Apple asset catalogue restored the landscape, envelope and activity art. The Xcode project now includes Images.xcassets. The simulator package uses the same native binaries with that compiled catalogue. The following captures and tests used the corrected package.
+
+| First launch · light | Onboarding · dark |
+|---|---|
+| ![iPhone onboarding in light mode](images/iOS-Welcome.png) | ![iPhone onboarding in dark mode](images/iOS-Dark.png) |
+
+A version 1 journal fixture was placed directly in the isolated app container while the app was stopped. It contained one four-mile run against a 250-mile goal with three weekly sessions. The first launch and a separate cold launch in dark mode both showed 4 of 250 miles, one of three sessions and the note “Park loop”. This verifies reading and redisplaying existing local data. No touch entry was simulated.
+
+| Today · seeded journal | Today · after restart |
+|---|---|
+| ![iPhone Today with test journal](images/iOS-Today.png) | ![iPhone Today in dark mode after relaunch](images/iOS-TodayDark.png) |
+
+Xcode test-without-building ran four hosted bridge tests. They exercised daily check-ins and savings parsing, existing journal compatibility, planner and journal round-trip, and corrected activity totals across a weekly boundary after a file reload. All four passed. These are integration tests and do not establish full end-to-end UI coverage.

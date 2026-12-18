@@ -1,0 +1,463 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		3A8764844A117C19D9B4C115 /* Year.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F5221920E4564F54F12A7BE /* Year.swift */; };
+		6E77685FDA9D9B716ECB6D72 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 237947F0986D29397B164013 /* Store.swift */; };
+		71A8B9CD6FDF698710F5B6E2 /* BridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C6CEE7FF0E57EDD0A199A4 /* BridgeTests.swift */; };
+		840550A6AC032BAE7B8556C7 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEC0EDE0716AFBD20186664E /* Journal.swift */; };
+		9E574068F60C17779A835901 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45A09B197998A40E6A8F036 /* Model.swift */; };
+		A8B18483FB65DFCB903CA2E6 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 921535FA9CC1A741EF0D9265 /* Main.swift */; };
+		B70EC00875D36C7C51D552CE /* Entry.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE466E229E8F1A337404A520 /* Entry.swift */; };
+		D68E684CBC678374933AE890 /* Plans.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B86712CE6FB64EC160A1C3 /* Plans.swift */; };
+		EB934EB44BB8EE221DA6A3AE /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 35E492187C7627E06365AA63 /* Images.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BF6DE01A179264EEF9E568B7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 553C64C081ECD4C0C9E53848 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 84431D37BBB12C1081E7BD00;
+			remoteInfo = DearDecember;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		237947F0986D29397B164013 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		35E492187C7627E06365AA63 /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = "<group>"; };
+		57C6CEE7FF0E57EDD0A199A4 /* BridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeTests.swift; sourceTree = "<group>"; };
+		91B86712CE6FB64EC160A1C3 /* Plans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plans.swift; sourceTree = "<group>"; };
+		921535FA9CC1A741EF0D9265 /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
+		9F5221920E4564F54F12A7BE /* Year.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Year.swift; sourceTree = "<group>"; };
+		AEC0EDE0716AFBD20186664E /* Journal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journal.swift; sourceTree = "<group>"; };
+		CD6092EC86C069E013827413 /* DearDecemberTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DearDecemberTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CD9CF27F388EA34BDF003EE1 /* DearDecember.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DearDecember.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DE466E229E8F1A337404A520 /* Entry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entry.swift; sourceTree = "<group>"; };
+		F45A09B197998A40E6A8F036 /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		3E26FB3675C8CE0C5C9E005F /* App */ = {
+			isa = PBXGroup;
+			children = (
+				DE466E229E8F1A337404A520 /* Entry.swift */,
+				AEC0EDE0716AFBD20186664E /* Journal.swift */,
+				921535FA9CC1A741EF0D9265 /* Main.swift */,
+				F45A09B197998A40E6A8F036 /* Model.swift */,
+				91B86712CE6FB64EC160A1C3 /* Plans.swift */,
+				237947F0986D29397B164013 /* Store.swift */,
+				9F5221920E4564F54F12A7BE /* Year.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		4A2AD1374E65677D1CC9D4D1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CD9CF27F388EA34BDF003EE1 /* DearDecember.app */,
+				CD6092EC86C069E013827413 /* DearDecemberTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		59C9027A380B2CB8C224EED7 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				57C6CEE7FF0E57EDD0A199A4 /* BridgeTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		E103B4C365E21CE6EC2962DD = {
+			isa = PBXGroup;
+			children = (
+				35E492187C7627E06365AA63 /* Images.xcassets */,
+				3E26FB3675C8CE0C5C9E005F /* App */,
+				59C9027A380B2CB8C224EED7 /* Tests */,
+				4A2AD1374E65677D1CC9D4D1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		23B4301EE7306267B2F99A7E /* DearDecemberTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D5E5DCBC30C3D41EA24CC8AE /* Build configuration list for PBXNativeTarget "DearDecemberTests" */;
+			buildPhases = (
+				5F11D403DA29374A8D465041 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4343B51E2FDC04DF86A99090 /* PBXTargetDependency */,
+			);
+			name = DearDecemberTests;
+			packageProductDependencies = (
+			);
+			productName = DearDecemberTests;
+			productReference = CD6092EC86C069E013827413 /* DearDecemberTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		84431D37BBB12C1081E7BD00 /* DearDecember */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2E03A8507A8F8B5823E7668F /* Build configuration list for PBXNativeTarget "DearDecember" */;
+			buildPhases = (
+				5412D2CF371D4C88DD54849C /* Build DearCore for the active Apple SDK */,
+				49EBDB3AD6F87FA198881883 /* Sources */,
+				606C019594066D1B8506693C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DearDecember;
+			packageProductDependencies = (
+			);
+			productName = DearDecember;
+			productReference = CD9CF27F388EA34BDF003EE1 /* DearDecember.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		553C64C081ECD4C0C9E53848 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 57A6D796EE7757A9C5B11A37 /* Build configuration list for PBXProject "DearDecember" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E103B4C365E21CE6EC2962DD;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4A2AD1374E65677D1CC9D4D1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				84431D37BBB12C1081E7BD00 /* DearDecember */,
+				23B4301EE7306267B2F99A7E /* DearDecemberTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		606C019594066D1B8506693C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EB934EB44BB8EE221DA6A3AE /* Images.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		5412D2CF371D4C88DD54849C /* Build DearCore for the active Apple SDK */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build DearCore for the active Apple SDK";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nif [ \"${OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED:-NO}\" = \"YES\" ]; then\n  exit 0\nfi\ncd \"$SRCROOT/../android\"\n./gradlew -PcoreOnly :core:embedAndSignAppleFrameworkForXcode\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		49EBDB3AD6F87FA198881883 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B70EC00875D36C7C51D552CE /* Entry.swift in Sources */,
+				840550A6AC032BAE7B8556C7 /* Journal.swift in Sources */,
+				A8B18483FB65DFCB903CA2E6 /* Main.swift in Sources */,
+				9E574068F60C17779A835901 /* Model.swift in Sources */,
+				D68E684CBC678374933AE890 /* Plans.swift in Sources */,
+				6E77685FDA9D9B716ECB6D72 /* Store.swift in Sources */,
+				3A8764844A117C19D9B4C115 /* Year.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5F11D403DA29374A8D465041 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				71A8B9CD6FDF698710F5B6E2 /* BridgeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4343B51E2FDC04DF86A99090 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 84431D37BBB12C1081E7BD00 /* DearDecember */;
+			targetProxy = BF6DE01A179264EEF9E568B7 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2F25E4BF6F58284FB87A7E20 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) \"$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.deardecember.prototype.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DearDecember.app/DearDecember";
+			};
+			name = Debug;
+		};
+		3A6C4639EEC8E3619966D6A1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) \"$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Dear December";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = "$(inherited) -framework DearCore";
+				PRODUCT_BUNDLE_IDENTIFIER = app.deardecember.prototype;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		4CE9D92A6D86591CA8522B02 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7945DEADD82EEA0E06FE5473 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A7776D7BDB381F07EA3AF577 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) \"$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Dear December";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = "$(inherited) -framework DearCore";
+				PRODUCT_BUNDLE_IDENTIFIER = app.deardecember.prototype;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		DD27FF343E675B881494F3D8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) \"$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.deardecember.prototype.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DearDecember.app/DearDecember";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2E03A8507A8F8B5823E7668F /* Build configuration list for PBXNativeTarget "DearDecember" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7776D7BDB381F07EA3AF577 /* Debug */,
+				3A6C4639EEC8E3619966D6A1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		57A6D796EE7757A9C5B11A37 /* Build configuration list for PBXProject "DearDecember" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CE9D92A6D86591CA8522B02 /* Debug */,
+				7945DEADD82EEA0E06FE5473 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D5E5DCBC30C3D41EA24CC8AE /* Build configuration list for PBXNativeTarget "DearDecemberTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2F25E4BF6F58284FB87A7E20 /* Debug */,
+				DD27FF343E675B881494F3D8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 553C64C081ECD4C0C9E53848 /* Project object */;
+}

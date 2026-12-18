@@ -1,0 +1,14 @@
+{
+ "version":1, "clock":"2027-04-15T10:00:00+01:00", "zone":"Europe/London","weekStart":"Monday",
+ "cases":[
+  {"test":"T01","wish":"Drink more water","kind":"daily","actions":["check","relaunch","check-again-same-command"],"expected":{"activeDays":1,"eventCount":1}},
+  {"test":"T02","wish":"Run 250 miles","kind":"target","unit":"mi","target":"250","weeklySessions":3,"steps":[
+    {"upsert":{"id":"A","date":"2027-04-15","value":"4"},"expected":{"total":"4","week":"4","sessions":1,"percent":"1.6"}},
+    {"upsert":{"id":"A","date":"2027-04-15","value":"6"},"expected":{"total":"6","week":"6","sessions":1,"percent":"2.4"}},
+    {"upsert":{"id":"A","date":"2027-04-11","value":"6"},"expected":{"total":"6","week":"0","sessions":0,"percent":"2.4"}},
+    {"delete":"A","expected":{"total":"0","week":"0","sessions":0,"percent":"0"}}]},
+  {"test":"T03","kind":"limit","unit":"GBP","cap":"500","amounts":["284.90","0.10"],"expected":{"remaining":"215.00","over":false}},
+  {"test":"T03","kind":"linked","input":"2","factor":"20","expected":{"required":"40"}},
+  {"test":"T04","kind":"recovery","baseline":"10","missed":"4","expected":{"nextFiveWeeks":["11","11","11","11","10"]}}
+ ]
+}
