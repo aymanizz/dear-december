@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.deardecember.core.Banner
+import app.deardecember.core.DailyBanner
 import app.deardecember.core.Landscape
 import app.deardecember.core.Landscapes
 import java.time.LocalDate
@@ -68,8 +68,25 @@ private val sceneDrawables = mapOf(
 internal fun sceneDrawable(key: String?, hour: Int) = sceneDrawables.getValue(Landscapes.artwork(key, hour))
 
 @Composable
-fun DayBanner(date: LocalDate, hour: Int, journal: Journal) {
-    val words = Banner(hour, date.dayOfYear, journal.name)
+internal fun rememberDailyBanner(today: LocalDate): DailyBanner {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("daily_banner", 0) }
+    val previous = remember(prefs, today) { prefs.getString("selection", null) }
+    val daily = remember(prefs, today) { DailyBanner(today.toString(), previous) }
+    SideEffect {
+        if (prefs.getString("selection", null) != daily.encoded) {
+            prefs.edit().putString("selection", daily.encoded).apply()
+        }
+    }
+    return daily
+}
+
+@Composable
+fun DayBanner(date: LocalDate, ui: ScreenState) {
+    val journal = ui.journal
+    val hour = ui.now.hour
+    val daily = rememberDailyBanner(ui.today)
+    val words = daily.greeting(hour, journal.name)
     val night = words.period == "night"
     val ink = if (night) Color(0xfffff5db) else Color(0xff173f33)
     val wash = if (night) {
@@ -78,7 +95,7 @@ fun DayBanner(date: LocalDate, hour: Int, journal: Journal) {
         Brush.horizontalGradient(0f to Color(0xeeffefd6), .39f to Color(0xaaffefd6), .67f to Color(0x00ffefd6))
     }
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(380f / 210f)) {
-        Image(painterResource(sceneDrawable(journal.landscape, hour)), null, Modifier.matchParentSize())
+        Image(painterResource(sceneDrawable(daily.landscape(journal.landscape).key, hour)), null, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(wash))
         val w = maxWidth.value
         Column(Modifier.padding(start = (w * .05f).dp, top = (w * .046f).dp)
@@ -110,7 +127,8 @@ private fun SceneThumbnail(scene: Landscape, hour: Int) {
 @Composable
 fun LandscapePreferences(ui: ScreenState) {
     val journal = ui.journal
-    val scene = Landscapes.resolve(journal.landscape)
+    val shuffle = journal.landscape == "shuffle"
+    val scene = rememberDailyBanner(ui.today).landscape(journal.landscape)
     val hour = ui.now.hour
     var choosing by rememberSaveable { mutableStateOf(false) }
     Text("Today banner", style = MaterialTheme.typography.titleMedium)
@@ -120,6 +138,15 @@ fun LandscapePreferences(ui: ScreenState) {
         Switch(checked = journal.showLandscape, onCheckedChange = null)
     }
     if (journal.showLandscape) {
+        Row(Modifier.fillMaxWidth().toggleable(shuffle, role = Role.Switch,
+            onValueChange = { ui.store.preferences(landscape = if (it) "shuffle" else scene.key) }),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Shuffle")
+                Text("A different landscape each day", style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = shuffle, onCheckedChange = null)
+        }
         Card(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -134,11 +161,11 @@ fun LandscapePreferences(ui: ScreenState) {
     if (choosing) {
         ModalBottomSheet(onDismissRequest = { choosing = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Text("Choose landscape", Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            Text(if (shuffle) "Choose a fixed landscape" else "Choose landscape", Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleLarge)
             LazyColumn(Modifier.selectableGroup(), contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(Landscapes.choices, key = { it.key }) { item ->
-                    val selected = item.key == scene.key
+                    val selected = !shuffle && item.key == scene.key
                     Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = {
                         ui.store.preferences(landscape = item.key)
                         choosing = false

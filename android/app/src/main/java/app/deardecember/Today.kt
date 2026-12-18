@@ -31,7 +31,7 @@ fun Today(ui: ScreenState) {
     val entries = remember(j.goals) { j.goals.flatMap { it.entries }.map { it.day }.toSet() }
     val list = remember(j, day, today) { j.focus(day, today) }
     BackHandler(past && ui.logging == null) { dayNumber = today.toEpochDay() }
-    if (j.showLandscape) DayBanner(day, ui.now.hour, j)
+    if (j.showLandscape) DayBanner(day, ui)
     Column(wide.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WeekStrip(day, today, entries) { dayNumber = it.toEpochDay() }
         val focus = if (past) day.format(DateTimeFormatter.ofPattern("EEEE")) + "’s focus" else "Today’s focus"
