@@ -111,10 +111,13 @@ struct Start:View {
     @State var wish=""
     @State var clarify=false
     var body:some View {
-        ScrollView {
-            VStack(spacing:18) {
+        AdaptivePage {
+            VStack(spacing:15) {
                 Brand()
                 Image("landscape").resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:20)).accessibilityHidden(true)
+            }
+        } trailing: {
+            VStack(spacing:15) {
                 Text("What would you love to do this year?").font(.largeTitle.bold()).multilineTextAlignment(.center)
                 Text("Start with one wish. We’ll help you turn it into a plan you can change along the way.").foregroundStyle(.secondary).multilineTextAlignment(.center)
                 TextField("This year, I want to…",text:$wish).padding().background(.background,in:RoundedRectangle(cornerRadius:14))
@@ -139,7 +142,7 @@ struct Start:View {
                     if m.change({$0.started=true}) { m.welcome=false;m.tab=0 }
                 }
                 Text("Saved on this device").font(.footnote).foregroundStyle(.secondary)
-            }.padding().frame(maxWidth:600)
+            }
         }.background(Color.canvas).scrollDismissesKeyboard(.interactively)
     }
 }
@@ -211,7 +214,7 @@ struct Today:View {
         return "What do you hope to remember?"
     }
     var body:some View {
-        ScrollView {
+        AdaptivePage {
             VStack(spacing:15) {
                 HStack {
                     Brand()
@@ -220,6 +223,9 @@ struct Today:View {
                 }
                 DayBanner(date:date,hour:Calendar.local.component(.hour,from:m.now),name:m.journal.name)
                 Week(date:day)
+            }
+        } trailing: {
+            VStack(spacing:15) {
                 HStack {
                     Text(isToday ? "Today’s focus":date.formatted(.dateTime.weekday(.wide))+"’s focus").font(.title2.bold())
                     Spacer()
@@ -252,7 +258,7 @@ struct Today:View {
                         Art(name:"envelope")
                     }.padding().background(Color.orange.opacity(0.13),in:RoundedRectangle(cornerRadius:16))
                 }.buttonStyle(.plain)
-            }.padding().frame(maxWidth:600)
+            }
         }.background(Color.canvas)
     }
 }
@@ -309,5 +315,28 @@ private struct DayButton:View {
         .accessibilityLabel(day.formatted(date:.complete,time:.omitted))
         .accessibilityValue(hit ? "Activity recorded":"")
         .accessibilityAddTraits(selected ? .isSelected:[])
+    }
+}
+
+// Respond to the actual window so iPad split views can collapse to one column.
+private struct AdaptivePage<Leading: View, Trailing: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        GeometryReader { geometry in
+            let wide = geometry.size.width >= 740 && !typeSize.isAccessibilitySize
+            let layout = wide ? AnyLayout(HStackLayout(alignment:.top, spacing:32)) : AnyLayout(VStackLayout(spacing:15))
+            ScrollView {
+                layout {
+                    leading().frame(maxWidth:.infinity)
+                    trailing().frame(maxWidth:.infinity)
+                }
+                .padding(wide ? 28 : 16)
+                .frame(maxWidth:wide ? 1120:600)
+                .frame(maxWidth:.infinity)
+            }
+        }
     }
 }
