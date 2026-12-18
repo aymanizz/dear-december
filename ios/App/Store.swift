@@ -32,24 +32,21 @@ struct Logged:Identifiable {
         0
         #endif
     }
-    #if DEBUG
     private var boundary:Task<Void,Never>?
-    #endif
     func refreshClock() {
         now = Date.now.addingTimeInterval(offset)
-        #if DEBUG
         boundary?.cancel()
-        // System midnight callbacks do not coincide with a shifted app midnight.
-        guard offset != 0, let next = Calendar.local.dateInterval(of:.day,for:now)?.end else {return}
+        // Refresh a visible greeting even when the app stays open across a time boundary.
+        guard let next = Calendar.local.dateInterval(of:.hour,for:now)?.end else {return}
+        let previous = now
         let delay = max(1,next.timeIntervalSince(now)+0.1)
         boundary = Task { [weak self] in
             do { try await Task.sleep(nanoseconds:UInt64(delay * 1_000_000_000)) }
             catch { return }
             self?.boundary = nil
             self?.refreshClock()
-            self?.reconcile()
+            if let self, !Calendar.local.isDate(previous, inSameDayAs:self.now) { self.reconcile() }
         }
-        #endif
     }
     #if DEBUG
     func setClock(_ date:Date?) {
