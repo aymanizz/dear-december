@@ -61,3 +61,11 @@ The executable palette lives in shared/tokens.json. Map roles to xcassets or sem
 **Settings copy.** Show “Saved on this device” independently from Google status. Under Data and privacy, show Export file, Linked Google Sheet and Google Drive backup. Each connection displays account, last successful run, next eligible date and independent Off, Waiting, Running, Up to date, Needs attention states. A readable spreadsheet and an encrypted recovery copy have different privacy consequences. Explain them before consent.
 
 Use [Apple accessibility guidance](https://developer.apple.com/design/human-interface-guidelines/accessibility) and [Compose accessibility defaults](https://developer.android.com/develop/ui/compose/accessibility/api-defaults) to validate implementation on each platform.
+
+## Native review revision · 18 December
+
+Today retains the lakeside illustration. The date and two-line greeting sit inside its upper left corner. The original paper texture shows through warm morning light from 05:00, a blue afternoon sky from noon and rose evening light from 17:00. At 21:00 a crescent moon, stars and lit cabin windows appear. The local app clock controls the light, even while looking back. The selected date controls the heading and daily variation.
+
+Use the calendar control above the week to jump to a day or move one week at a time. Only the day number gets the selection circle. Previous activity appears inline and Today returns to the current date. The tab name stays familiar. The illustrated letter card keeps its supporting text and the empty log explains the first action.
+
+Phones use portrait. Larger windows retain rotation. SwiftUI presents paired columns at tablet widths. Compose centres a reading column up to 680 dp. The banner uses the full column width. The title, navigation icon, profile action, controls and surfaces use native conventions. Android uses [Material 3 segmented buttons](https://developer.android.com/develop/ui/compose/components/segmented-button) for short mutually exclusive choices and [Material date pickers](https://developer.android.com/develop/ui/compose/components/datepickers) for calendar selection.

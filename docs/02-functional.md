@@ -38,3 +38,9 @@ These are release requirements. All apply to Android and iOS. “Today” is the
 - **F19 · Letter.** Save drafts locally. Seal for 31 December with an explicit edit path and an opening-day preview clearly labelled as such. On the first eligible open, show the letter plus saved celebrations and monthly reflections. Reward once per completion episode. Memories remain editable after a correction. Keep past years readable.
 - **F20 · Settings.** Name optional. Appearance follows system by default. Manual light/dark choices persist. Manage reminders, week start, export, backup and replay separately. Local erasure requires explicit confirmation and explains that external copies remain.
 - **F21–F24 · Data controls.** The export, linked publishing, backup and restore contracts in the data specification are normative. Each has its own settings state and test cases.
+
+## Planning ahead and testing dates
+
+- When reviewing a goal without activity, choose the current year or the next year. A next-year goal appears in Goals, starts on 1 January and stays out of the active agenda and reminder queue until then. Existing journal entries keep their dates.
+- In a debug build open the profile settings and choose Debug clock. Set a local date and time. The clock continues to advance and the offset persists across restarts. Reset to device time removes the offset. Release builds follow the system clock.
+- The debug clock uses the real local journal. Changes to goals, activities and letters persist after resetting the clock. Use a disposable device for year-end tests involving sealed letters or reminders. The operating system controls actual notification delivery.
