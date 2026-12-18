@@ -5,6 +5,13 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,16 +22,58 @@ import java.time.*
 import java.math.BigDecimal
 
 val wide = Modifier.fillMaxWidth()
-@Composable fun Pick(label: String, value: String, choices: Map<String,String>, set: (String)->Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton({ expanded = true }, wide) { Text("$label · ${choices[value] ?: value}") }
-        DropdownMenu(expanded, { expanded = false }) {
-            choices.forEach { (key, title) ->
-                DropdownMenuItem(text = { Text(title) }, onClick = { set(key); expanded = false })
-            }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun Segments(options: List<String>, selected: Int, select: (Int) -> Unit) {
+    SingleChoiceSegmentedButtonRow(modifier = wide) {
+        options.forEachIndexed { index, title ->
+            SegmentedButton(
+                selected = selected == index,
+                onClick = { select(index) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size)
+            ) { Text(title) }
         }
     }
+}
+
+@Composable fun Pick(label: String, value: String, choices: Map<String,String>, set: (String)->Unit) {
+    val keys = choices.keys.toList()
+    if (label == "Appearance" || label == "Break down by") {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            Segments(choices.values.toList(), keys.indexOf(value)) { set(keys[it]) }
+        }
+        return
+    }
+    var expanded by remember { mutableStateOf(false) }
+    Surface(onClick = { expanded = true }, shape = MaterialTheme.shapes.medium, modifier = wide) {
+        ListItem(
+            overlineContent = { Text(label) },
+            headlineContent = { Text(choices[value] ?: value) },
+            trailingContent = { Text("Change", color = MaterialTheme.colorScheme.primary) }
+        )
+    }
+    if (expanded) AlertDialog(
+        onDismissRequest = { expanded = false },
+        title = { Text(label) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                choices.forEach { (key, title) ->
+                    Row(
+                        wide.heightIn(min = 48.dp).selectable(
+                            selected = value == key,
+                            role = Role.RadioButton,
+                            onClick = { expanded = false; set(key) }
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = value == key, onClick = null)
+                        Text(title, Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ expanded = false }) { Text("Cancel") } }
+    )
 }
 @Composable fun Field(label: String, value: String, number: Boolean = false, lines: Int = 1, set: (String)->Unit) {
     OutlinedTextField(value, set, wide, label = { Text(label) }, minLines = lines, singleLine = lines == 1,

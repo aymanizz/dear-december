@@ -18,11 +18,7 @@ import java.time.format.DateTimeFormatter
     val j=ui.journal
     var mode by remember { mutableStateOf(0) }
     heading("My year")
-    Row(wide,horizontalArrangement=Arrangement.SpaceBetween){
-        listOf("Pixels","Bingo","Timeline").forEachIndexed { i,t ->
-            FilterChip(mode==i,{mode=i},{Text(t)})
-        }
-    }
+    Segments(listOf("Pixels", "Bingo", "Timeline"), mode) { mode = it }
     when(mode){
         0 -> {
             val dates=j.goals.flatMap{it.entries}.map{it.day}.filter{it.year==day.year}.toSet()
