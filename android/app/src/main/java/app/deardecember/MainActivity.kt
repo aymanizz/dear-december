@@ -34,7 +34,13 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            val colors = if (store.data?.theme == "Dark" || store.data?.theme != "Light" && isSystemInDarkTheme()) darkColorScheme(
+            val dark = store.data?.theme == "Dark" || store.data?.theme != "Light" && isSystemInDarkTheme()
+            LaunchedEffect(dark) {
+                val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                bars.isAppearanceLightStatusBars = !dark
+                bars.isAppearanceLightNavigationBars = !dark
+            }
+            val colors = if (dark) darkColorScheme(
                 secondary = Color(0xff9edbb8), primaryContainer = Color(0xff253f31),
                 secondaryContainer = Color(0xff253f31), onPrimaryContainer = Color(0xfff0f5ef),
                 onSecondaryContainer = Color(0xfff0f5ef), surfaceVariant = Color(0xff394b40),
