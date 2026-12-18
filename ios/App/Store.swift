@@ -104,6 +104,10 @@ struct Logged:Identifiable {
         var copy = g
         if g.kind.binary {
             let prior = g.entries.first { g.kind == .once || $0.day == Activity.key(selected) }
+            if g.kind == .once, let prior, prior.day > Activity.key(selected) {
+                open(.log(g,prior,prior.date ?? now))
+                return
+            }
             let ok = g.kind == .once && prior != nil ? copy.remove(prior!.id) : copy.toggle(selected)
             if ok { save(copy,activity:true,deleted:prior) }
         } else if g.kind == .project { open(.detail(g.id)) }

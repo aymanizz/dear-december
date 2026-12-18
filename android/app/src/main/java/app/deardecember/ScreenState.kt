@@ -13,10 +13,10 @@ val categories = listOf("Personal","Health","Home","Creative","Work","Social")
 
 class ScreenState(val store: LocalStore) {
     val journal get() = store.data!!
-    var now by mutableStateOf(appNow(store.getApplication()).toLocalDateTime())
+    var now by mutableStateOf(appNow(store.getApplication<android.app.Application>()).toLocalDateTime())
         private set
     val today: LocalDate get() = now.toLocalDate()
-    fun refreshClock() { now = appNow(store.getApplication()).toLocalDateTime() }
+    fun refreshClock() { now = appNow(store.getApplication<android.app.Application>()).toLocalDateTime() }
     var tab by mutableIntStateOf(0)
     val notices = SnackbarHostState()
     val stack = mutableStateListOf<String>()
@@ -51,7 +51,11 @@ class ScreenState(val store: LocalStore) {
         if (g.upcoming(today) || day > today) return
         when(g.kind) {
             "daily" -> commit(g, g.toggle(day))
-            "once" -> commit(g, g.entries.firstOrNull()?.let { g.remove(it.id) } ?: g.record(Entry(day, 1.toBigDecimal()),today))
+            "once" -> {
+                val prior = g.entries.firstOrNull()
+                if (prior != null && prior.day > day) open(g, prior, prior.day)
+                else commit(g, prior?.let { g.remove(it.id) } ?: g.record(Entry(day, 1.toBigDecimal()),today))
+            }
             "project" -> push("detail:${g.id}")
             else -> open(g, day = day)
         }
