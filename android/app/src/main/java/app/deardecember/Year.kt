@@ -170,6 +170,7 @@ import java.time.format.DateTimeFormatter
         ui.store.preferences(theme = it)
     }
     LandscapePreferences(ui)
+    PlanningPreferences(ui)
     DebugClockPanel(ui)
     TextButton({ui.push("start")}){Text("Replay onboarding")}
     Text("Saved on this device. Reminders follow your local time and may be delayed by Android.")

@@ -34,6 +34,7 @@ fun Today(ui: ScreenState) {
     if (j.showLandscape) DayBanner(day, ui)
     Column(wide.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WeekStrip(day, today, entries) { dayNumber = it.toEpochDay() }
+        if (!past) PlanningPrompt(ui)
         val focus = if (past) day.format(DateTimeFormatter.ofPattern("EEEE")) + "’s focus" else "Today’s focus"
         Section(focus, if (past) "" else "Add goal", icon = R.drawable.ic_plus) { ui.push("start") }
         if (list.isEmpty()) Text(if (past) "No active goals on this date." else "Start a goal or restore one from My goals.")

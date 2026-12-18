@@ -87,7 +87,8 @@ data class Journal(
     val landscape: String? = null,
     val showLandscape: Boolean = true,
     val openYear: Int? = null,
-    val archive: List<OpenedLetter> = emptyList()
+    val archive: List<OpenedLetter> = emptyList(),
+    val planningReminder: Boolean = false
 ) {
     fun replace(goal: Goal) = copy(goals = goals.map { if (it.id == goal.id) goal else it })
     fun find(id: String) = goals.find { it.id == id }

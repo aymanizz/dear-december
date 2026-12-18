@@ -17,7 +17,7 @@ private fun JSONObject.strings(k: String) = optJSONArray(k)?.let { a -> List(a.l
 private fun Journal.encode() = JSONObject().put("version", 1).put("started", started)
     .put("name", name).put("theme", theme).put("pins", JSONArray(pins))
     .put("landscape", landscape).put("showLandscape", showLandscape)
-    .put("letter", letter).put("sealed", sealed).put("openYear", openYear)
+    .put("letter", letter).put("sealed", sealed).put("planningReminder", planningReminder).put("openYear", openYear)
     .put("archive", JSONArray(archive.map {
         JSONObject().put("body", it.body).put("year", it.year).put("openedOn", it.openedOn.toString())
     }))
@@ -65,6 +65,7 @@ internal fun decode(data: JSONObject, legacyYear: Int = LocalDate.now().year): J
         landscape = data.optString("landscape").takeIf { it.isNotBlank() },
         showLandscape = data.optBoolean("showLandscape", true),
         openYear = if (data.optBoolean("sealed")) data.optInt("openYear", legacyYear) else null,
+        planningReminder = data.optBoolean("planningReminder"),
         archive = data.optJSONArray("archive")?.objects()?.map {
             OpenedLetter(it.getString("body"), it.getInt("year"), LocalDate.parse(it.getString("openedOn")))
         }.orEmpty())
