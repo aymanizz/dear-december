@@ -39,15 +39,15 @@ struct Goal: Codable, Identifiable {
     var period:String?
     var reminder, deadline, resume: Date?
     var rateUntil:Date?
-    var displayRate:String? { (rateUntil ?? Date.distantFuture) > .now ? rate?.formatted():nil }
+    func displayRate(on date:Date) -> String? { (rateUntil ?? Date.distantFuture) > date ? rate?.formatted():nil }
     var archived:Bool?
-    var paused:Bool { archived == true || (resume ?? Date.distantPast) > .now }
+    func paused(on date:Date) -> Bool { archived == true || (resume ?? Date.distantPast) > date }
     var steps:[Milestone]?
     var reward:String?
-    var spec: PlanSpec {
+    func spec(on date:Date) -> PlanSpec {
         let val = kind == .project ? String(steps?.count ?? 0) : (target ?? 1).canonical
         return PlanSpec(kind:kind.code,unit:unit,target:val,initial:(initial ?? 0).canonical,
-                        end:Activity.key(deadline ?? Calendar.endOfYear(.now)),period:period ?? "week",
+                        end:Activity.key(deadline ?? Calendar.endOfYear(date)),period:period ?? "week",
                         sessions:Int32(clamping:sessions),factor:(target ?? 1).canonical)
     }
     private var records: [ActivityRecord] { entries.map { $0.record } }
@@ -80,8 +80,8 @@ struct Goal: Codable, Identifiable {
         let updated = GoalEngine.shared.remove(records: records, id: id.uuidString)
         return updated.count < entries.count && apply(updated)
     }
-    static func suggest(_ title: String) -> Goal {
-        let plan = Planner.shared.suggest(text:title,today: Activity.key(.now))
+    static func suggest(_ title: String, now:Date = .now) -> Goal {
+        let plan = Planner.shared.suggest(text:title,today: Activity.key(now))
         let art = GoalEngine.shared.suggest(text:title).art
         let k = Kind.allCases.first { $0.code == plan.kind } ?? .daily
         let value = Decimal(string: plan.target,locale:Locale(identifier:"en_US_POSIX"))

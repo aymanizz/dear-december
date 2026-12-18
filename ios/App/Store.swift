@@ -24,7 +24,22 @@ struct Logged:Identifiable {
     @Published var tab = 0
     @Published var issue = ""
     @Published var undo:Logged?
-    @Published var now = Date.now
+    @Published private(set) var now = Date.now
+    private var offset:TimeInterval {
+        #if DEBUG
+        UserDefaults.standard.double(forKey:"debugClockOffset")
+        #else
+        0
+        #endif
+    }
+    func refreshClock() { now = Date.now.addingTimeInterval(offset) }
+    #if DEBUG
+    func setClock(_ date:Date?) {
+        UserDefaults.standard.set(date?.timeIntervalSinceNow ?? 0,forKey:"debugClockOffset")
+        refreshClock()
+        reconcile()
+    }
+    #endif
     @Published var permissionDenied = false
     var goals:[Goal] { journal.goals }
     var pins:[UUID] { journal.pins ?? [] }
@@ -38,7 +53,7 @@ struct Logged:Identifiable {
             journal = try repository.load()
             ready = true
             welcome = !journal.started
-            now = .now
+            refreshClock()
             reconcile()
         } catch { ready = false }
     }
@@ -64,7 +79,7 @@ struct Logged:Identifiable {
                 if p.count<3 { p.append(g.id) }
                 next.pins = p
             }
-            if g.paused { next.pins?.removeAll{$0==g.id} }
+            if g.paused(on:now) { next.pins?.removeAll{$0==g.id} }
         }) else { return }
         if was == nil { tab = 0; welcome = false }
         undo = deleted.map { Logged(goal:g,activity:$0) }
@@ -73,17 +88,19 @@ struct Logged:Identifiable {
         reconcile(prompt:g.reminder != nil && was?.reminder != g.reminder)
     }
     func restore() {
-        guard let prior = undo, var g = goal(prior.goal.id), g.upsert(prior.activity) else { issue="Unable to restore this entry.";return }
+        guard let prior = undo, var g = goal(prior.goal.id), g.upsert(prior.activity,now:now) else { issue="Unable to restore this entry.";return }
         save(g)
     }
-    func log(_ g:Goal) {
+    func log(_ g:Goal,on date:Date? = nil) {
+        let selected = date ?? now
+        guard Activity.key(selected) <= Activity.key(now) else { return }
         var copy = g
         if g.kind.binary {
-            let prior = g.entries.first { g.kind == .once || $0.day == Activity.key(.now) }
-            let ok = g.kind == .once && prior != nil ? copy.remove(prior!.id) : copy.toggle(.now)
+            let prior = g.entries.first { g.kind == .once || $0.day == Activity.key(selected) }
+            let ok = g.kind == .once && prior != nil ? copy.remove(prior!.id) : copy.toggle(selected)
             if ok { save(copy,activity:true,deleted:prior) }
         } else if g.kind == .project { open(.detail(g.id)) }
-        else { open(.log(g,nil,.now)) }
+        else { open(.log(g,nil,selected)) }
     }
     private var refreshTask:Task<Void,Never>?
     func reconcile(prompt:Bool=false) {
@@ -106,10 +123,10 @@ struct Logged:Identifiable {
                 let complete = status(g).done
                 if complete && ![.daily,.weekly,.monthly].contains(g.kind) {continue}
                 let hm = Calendar.local.dateComponents([.hour,.minute],from:time)
-                var start = max(Date.now,g.resume ?? Date.distantPast)
+                var start = max(now,g.resume ?? Date.distantPast)
                 if complete {
                     let unit:Calendar.Component = g.kind == .monthly ? .month : g.kind == .weekly ? .weekOfYear : .day
-                    start = max(start, Calendar.local.dateInterval(of:unit,for:.now)!.end.addingTimeInterval(-1))
+                    start = max(start, Calendar.local.dateInterval(of:unit,for:now)!.end.addingTimeInterval(-1))
                 }
                 for _ in 0..<32 {
                     guard let fire = Calendar.local.nextDate(after:start,matching:hm,matchingPolicy:.nextTime),fire <= (g.deadline ?? .distantFuture) else { break }
@@ -123,7 +140,7 @@ struct Logged:Identifiable {
                 content.title = "Dear December"
                 content.body = "Take a moment to check in."
                 content.sound = .default
-                let match = Calendar.local.dateComponents([.year,.month,.day,.hour,.minute],from:fire)
+                let match = Calendar.local.dateComponents([.year,.month,.day,.hour,.minute],from:fire.addingTimeInterval(-offset))
                 let trigger = UNCalendarNotificationTrigger(dateMatching:match,repeats:false)
                 try? await center.add(UNNotificationRequest(identifier:g.id.uuidString+Activity.key(fire),content:content,trigger:trigger))
             }
@@ -139,19 +156,20 @@ extension Store {
         }
         return entries.map(\.record)
     }
-    func status(_ g:Goal) -> PlanProgress {
-        let day = Activity.key(now)
+    func status(_ g:Goal,on date:Date? = nil) -> PlanProgress {
+        let selected = date ?? now
+        let day = Activity.key(selected)
         var total = "0"
         if let source = goal(g.source), source.kind == .target {
-            total = Planner.shared.progress(plan:source.spec,records:records(source),today:day,sourceTotal:"0").value
+            total = Planner.shared.progress(plan:source.spec(on:selected),records:records(source),today:day,sourceTotal:"0").value
         }
-        return Planner.shared.progress(plan:g.spec,records:records(g),today:day,sourceTotal:total)
+        return Planner.shared.progress(plan:g.spec(on:selected),records:records(g),today:day,sourceTotal:total)
     }
     func rank(_ g:Goal) -> Int32 {
         Planner.shared.priority(pinned:pins.contains(g.id),due:g.deadline.map(Activity.key) ?? "",reminder:g.reminder?.formatted(date:.omitted,time:.shortened) ?? "",today:Activity.key(now))
     }
-    func caption(_ g:Goal) -> String {
-        let p = status(g)
+    func caption(_ g:Goal,on date:Date? = nil) -> String {
+        let p = status(g,on:date)
         switch g.kind {
         case .daily,.once: return p.done ? "Completed" : g.kind.rawValue
         case .project: return "\(p.value) of \(p.target) steps"
@@ -161,5 +179,23 @@ extension Store {
         case .linked where p.target == "0": return "Waiting for linked activity"
         default: return "\(p.value) of \(p.target) \(g.unit)"
         }
+    }
+}
+
+struct DebugClockPanel:View {
+    @ObservedObject var store:Store
+    var body:some View {
+        #if DEBUG
+        Section("Debug clock") {
+            DatePicker("App date and time",selection:Binding(
+                get:{store.now},set:{store.setClock($0)}
+            ))
+            Button("Reset to device time") {store.setClock(nil)}
+            Text("Only the app clock changes. Entries saved during testing stay in your journal.")
+                .font(.footnote)
+        }
+        #else
+        EmptyView()
+        #endif
     }
 }
