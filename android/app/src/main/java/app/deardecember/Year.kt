@@ -188,6 +188,7 @@ import java.time.format.DateTimeFormatter
     Field("First name",name){name=it.take(24)}
     Pick("Appearance",theme,listOf("System","Light","Dark").associateWith{it}){theme=it}
     Button({ui.store.save(j.copy(name=name.trim(),theme=theme)){ui.back()}},wide){Text("Save preferences")}
+    DebugClockPanel(ui)
     TextButton({ui.push("start")}){Text("Replay onboarding")}
     Text("Saved on this device. Reminders follow your local time and may be delayed by Android.")
 }

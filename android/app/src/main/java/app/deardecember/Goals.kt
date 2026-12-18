@@ -68,7 +68,7 @@ private fun caption(g:Goal, p:PlanProgress):String = when(g.kind){
     val j=ui.journal
     val today=ui.today
     var expanded by remember { mutableStateOf(false) }
-    val list=j.goals.filter { it.active(today) }.sortedByDescending {
+    val list=j.goals.filter { it.active(today) && !it.upcoming(today) }.sortedByDescending {
         Planner.priority(it.id in j.pins, if(it.kind in schedules) "" else it.deadline.toString(), it.reminder, today.toString())
     }
     Box(wide){

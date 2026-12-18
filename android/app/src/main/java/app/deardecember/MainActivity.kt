@@ -78,7 +78,7 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
     }
     val ui = remember(store) { ScreenState(store) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { while (true) { ui.today = LocalDate.now(); delay(30000) } }
+    LaunchedEffect(Unit) { while (true) { ui.refreshClock(); delay(30000) } }
     val page = ui.page
     val tabs = listOf("Today", "Goals", "My year", "Insights", "Letter")
     val symbols = listOf(R.drawable.nav_today,R.drawable.nav_goals,R.drawable.nav_year,R.drawable.nav_insights,R.drawable.nav_letter)
@@ -151,7 +151,7 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
             if (store.error.isNotEmpty() && ui.logging == null) Text(store.error, color = MaterialTheme.colorScheme.error)
             journal.goals.find { it.id == ui.logging }?.let { goal ->
                 val current = goal.entries.find { it.id == ui.editing }
-                ActivityEditor(goal, current, store, ui.entryDay, close = { ui.logging = null }) { updated ->
+                ActivityEditor(goal, current, store, ui.today, ui.entryDay, close = { ui.logging = null }) { updated ->
                     val deleted = current?.takeIf { old -> updated.entries.none { it.id == old.id } }
                     ui.commit(goal, updated) {
                         ui.logging = null
@@ -160,7 +160,7 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
                             if (result != SnackbarResult.ActionPerformed) return@launch
                             val latest = store.data ?: return@launch
                             val target = latest.find(goal.id) ?: return@launch
-                            val restored = target.record(deleted, LocalDate.now())
+                            val restored = target.record(deleted, ui.today)
                             if (store.busy || restored.entries.none { it.id == deleted.id }) {
                                 ui.notices.showSnackbar("Could not restore. Check activity history.")
                             } else store.save(latest.replace(restored)) {}
@@ -176,7 +176,7 @@ private val dayLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun ActivityEditor(
-    goal: Goal, original: Entry?, store: LocalStore, entryDay: LocalDate, close: () -> Unit, save: (Goal) -> Unit
+    goal: Goal, original: Entry?, store: LocalStore, today: LocalDate, entryDay: LocalDate, close: () -> Unit, save: (Goal) -> Unit
 ) {
     var selected by rememberSaveable { mutableStateOf((original?.day ?: entryDay).toString()) }
     val numeric = goal.kind in amounts
@@ -206,7 +206,7 @@ private val dayLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                     selected = LocalDate.of(year, month + 1, date).toString()
                     problem = ""
                 }, day.year, day.monthValue - 1, day.dayOfMonth).apply {
-                    datePicker.maxDate = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    datePicker.maxDate = today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 }.show()
             }, full) { Text("Date · ${day.format(dayLabel)}") }
             OutlinedTextField(note, { note = it.take(500) }, full,
@@ -219,7 +219,7 @@ private val dayLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                 if (value != null) {
                     val candidate = original?.copy(day = day, value = value, note = note)
                         ?: Entry(day, value, note = note)
-                    val updated = if (goal.kind == "once" && original == null && goal.entries.isNotEmpty()) goal else goal.record(candidate, LocalDate.now())
+                    val updated = if (goal.kind == "once" && original == null && goal.entries.isNotEmpty()) goal else goal.record(candidate, today)
                     if (updated.entries.any { it.id == candidate.id && it.day == day &&
                             it.value.compareTo(value) == 0 && it.note == note }) save(updated)
                     else problem = if (goal.habit) "Choose another day without a check-in."

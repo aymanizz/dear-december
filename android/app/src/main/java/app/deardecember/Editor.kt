@@ -60,6 +60,7 @@ val wide = Modifier.fillMaxWidth()
     val sources = journal.goals.filter { it.id != g.id && it.kind == "target" && it.parent.isBlank() }
         .associate { it.id to it.title }
     heading(if (edit) "Edit your plan" else "Your suggested plan")
+    PlanningYear(ui,g){ g=it }
     Field("Goal",g.title){ g = g.copy(title=it) }
     if (!edit) Pick("Track as",g.kind,kinds.filterKeys { it != "linked" || sources.isNotEmpty() }) { kind ->
         g = g.copy(kind=kind, parent="", source="", unit=when(kind) {
