@@ -5,7 +5,7 @@ English (US) · 1.0.0 · Productivity. Confirm name availability, release identi
 | Field | Suggested value |
 | --- | --- |
 | App name | Dear December |
-| Apple subtitle | Goals, habits & a future letter |
+| Apple subtitle | Goals, habits & reflection |
 | Apple keywords | journal,resolutions,tracker,planner,progress,calendar,bingo,reflection,year,pixels,offline |
 | Google Play short description | Track your goals, see your year in pixels and write to your future self. |
 | Marketing website | https://aymanizz.github.io/dear-december/ |
