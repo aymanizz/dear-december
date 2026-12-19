@@ -7,9 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1C1C50FF14DE9387F5A6C15A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 47A8F39006872470D768109A /* PrivacyInfo.xcprivacy */; };
+		2AECC8BA07D3172D331AECF2 /* material-symbols.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2AF40335E76B13D6A509BED7 /* material-symbols.txt */; };
 		3A8764844A117C19D9B4C115 /* Year.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F5221920E4564F54F12A7BE /* Year.swift */; };
 		6E77685FDA9D9B716ECB6D72 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 237947F0986D29397B164013 /* Store.swift */; };
 		71A8B9CD6FDF698710F5B6E2 /* BridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C6CEE7FF0E57EDD0A199A4 /* BridgeTests.swift */; };
+		834C1A134F731749F33039DA /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = EFD09BBCDECF8BD9FEABFE52 /* LICENSE */; };
 		840550A6AC032BAE7B8556C7 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEC0EDE0716AFBD20186664E /* Journal.swift */; };
 		9E574068F60C17779A835901 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45A09B197998A40E6A8F036 /* Model.swift */; };
 		A8B18483FB65DFCB903CA2E6 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 921535FA9CC1A741EF0D9265 /* Main.swift */; };
@@ -32,7 +35,9 @@
 /* Begin PBXFileReference section */
 		0CE5E54EAD97101D72CD4AAC /* DayBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayBanner.swift; sourceTree = "<group>"; };
 		237947F0986D29397B164013 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		2AF40335E76B13D6A509BED7 /* material-symbols.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "material-symbols.txt"; sourceTree = "<group>"; };
 		35E492187C7627E06365AA63 /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = "<group>"; };
+		47A8F39006872470D768109A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		57C6CEE7FF0E57EDD0A199A4 /* BridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeTests.swift; sourceTree = "<group>"; };
 		91B86712CE6FB64EC160A1C3 /* Plans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plans.swift; sourceTree = "<group>"; };
 		921535FA9CC1A741EF0D9265 /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
@@ -41,6 +46,7 @@
 		CD6092EC86C069E013827413 /* DearDecemberTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DearDecemberTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CD9CF27F388EA34BDF003EE1 /* DearDecember.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DearDecember.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DE466E229E8F1A337404A520 /* Entry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entry.swift; sourceTree = "<group>"; };
+		EFD09BBCDECF8BD9FEABFE52 /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		F45A09B197998A40E6A8F036 /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -54,6 +60,7 @@
 				921535FA9CC1A741EF0D9265 /* Main.swift */,
 				F45A09B197998A40E6A8F036 /* Model.swift */,
 				91B86712CE6FB64EC160A1C3 /* Plans.swift */,
+				47A8F39006872470D768109A /* PrivacyInfo.xcprivacy */,
 				237947F0986D29397B164013 /* Store.swift */,
 				9F5221920E4564F54F12A7BE /* Year.swift */,
 			);
@@ -77,11 +84,31 @@
 			path = Tests;
 			sourceTree = "<group>";
 		};
+		CC196FF328771CA2C30CBE6C /* DearDecember */ = {
+			isa = PBXGroup;
+			children = (
+				EFD09BBCDECF8BD9FEABFE52 /* LICENSE */,
+			);
+			name = DearDecember;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		D5C513171BF3CDF6932FAB8D /* licenses */ = {
+			isa = PBXGroup;
+			children = (
+				2AF40335E76B13D6A509BED7 /* material-symbols.txt */,
+			);
+			name = licenses;
+			path = ../android/app/src/main/assets/licenses;
+			sourceTree = "<group>";
+		};
 		E103B4C365E21CE6EC2962DD = {
 			isa = PBXGroup;
 			children = (
 				35E492187C7627E06365AA63 /* Images.xcassets */,
 				3E26FB3675C8CE0C5C9E005F /* App */,
+				CC196FF328771CA2C30CBE6C /* DearDecember */,
+				D5C513171BF3CDF6932FAB8D /* licenses */,
 				59C9027A380B2CB8C224EED7 /* Tests */,
 				4A2AD1374E65677D1CC9D4D1 /* Products */,
 			);
@@ -164,6 +191,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				EB934EB44BB8EE221DA6A3AE /* Images.xcassets in Resources */,
+				834C1A134F731749F33039DA /* LICENSE in Resources */,
+				1C1C50FF14DE9387F5A6C15A /* PrivacyInfo.xcprivacy in Resources */,
+				2AECC8BA07D3172D331AECF2 /* material-symbols.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,6 +281,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited) \"$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -264,8 +295,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0.0;
 				OTHER_LDFLAGS = "$(inherited) -framework DearCore";
-				PRODUCT_BUNDLE_IDENTIFIER = app.deardecember.prototype;
+				PRODUCT_BUNDLE_IDENTIFIER = app.deardecember;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -394,6 +426,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited) \"$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -407,6 +440,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0.0;
 				OTHER_LDFLAGS = "$(inherited) -framework DearCore";
 				PRODUCT_BUNDLE_IDENTIFIER = app.deardecember.prototype;
 				SDKROOT = iphoneos;
