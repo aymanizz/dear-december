@@ -16,6 +16,12 @@ A local-first goal journal for Android and iOS. Turn a New Year’s resolution i
 - Explore your year in pixels, a bingo board or a timeline. Shuffle seven landscapes through four times of day.
 - Seal a letter for 1 December, open it with confetti and keep it in a read-only archive. In December, new goals and letters default to the following year.
 
+## Screenshots
+
+| Today · Android | Today · iOS dark mode | My Year in Pixels · Android |
+| :---: | :---: | :---: |
+| [![Running, reading and meditation progress](site/screens/progress.png)](site/screens/progress.png) | [![Today’s focus beneath a moonlit mountain scene](site/screens/today.png)](site/screens/today.png) | [![205 active days marked in green through November 20](site/screens/pixels.png)](site/screens/pixels.png) |
+
 ## Your journal
 
 No account is required. Journal data stays on the device. Removing the app may erase your data. Letter sealing is an app feature, not encryption. Debug builds include a clock override in Preferences that can affect real journal entries. Use a simulator or test device for date experiments.
