@@ -61,7 +61,7 @@ class Reminders : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val result = goAsync()
-        Thread {
+        Thread { synchronized(journalFileLock) {
             try {
                 val file = AtomicFile(context.noBackupFilesDir.resolve("journal.json"))
                 val journal = decode(JSONObject(String(file.readFully())))
@@ -89,6 +89,6 @@ class Reminders : BroadcastReceiver() {
             } catch (_: Exception) {
                 // A locked store or revoked permission is reconciled on foreground.
             } finally { result.finish() }
-        }.start()
+        } }.start()
     }
 }

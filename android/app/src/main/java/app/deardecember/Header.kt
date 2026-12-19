@@ -16,6 +16,9 @@ fun AppHeader(ui: ScreenState) {
     val title = when (ui.page) {
         "home" -> listOf("Today","My goals","My year","Insights","")[ui.tab]
         "profile" -> "My preferences"
+        "backup" -> "Back up and restore"
+        "about" -> "About"
+        "licenses" -> "Open source licenses"
         "history" -> "Activity history"
         "detail" -> "Goal details"
         "date" -> "Review a day"

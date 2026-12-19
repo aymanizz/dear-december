@@ -171,6 +171,8 @@ import java.time.format.DateTimeFormatter
     }
     LandscapePreferences(ui)
     PlanningPreferences(ui)
+    OutlinedButton({ ui.push("backup") }, wide) { Text("Back up and restore") }
+    OutlinedButton({ ui.push("about") }, wide) { Text("About") }
     DebugClockPanel(ui)
     TextButton({ui.push("start")}){Text("Replay onboarding")}
     Text("Saved on this device. Reminders follow your local time and may be delayed by Android.")

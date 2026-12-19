@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 onBackground = Color(0xff19201c), onSurface = Color(0xff19201c),
                 onSurfaceVariant = Color(0xff4d5d54)
             )
-            MaterialTheme(colorScheme = colors) { App(store) }
+            MaterialTheme(colorScheme = colors) { key(store.generation) { App(store) } }
         }
     }
 }
@@ -81,7 +81,11 @@ internal fun decimal(text: String) = text.replace(',', '.').toBigDecimalOrNull()
         Surface(Modifier.fillMaxSize()) {
             Box(contentAlignment = Alignment.Center) {
                 if (store.error.isEmpty()) CircularProgressIndicator()
-                else Button({ store.load() }) { Text("Retry opening your journal") }
+                else Column(Modifier.safeDrawingPadding().padding(24.dp)) {
+                    Text(store.error)
+                    Button({ store.load() }) { Text("Retry opening your journal") }
+                    BackupActions(store)
+                }
             }
         }
         return
@@ -169,7 +173,11 @@ private fun Page(ui: ScreenState, route: Destination) {
                 TextButton({ store.save(journal.copy(started = true)) { ui.home() } }, full) {
                     Text(if (journal.started) "Back to Today" else "Skip for now")
                 }
+                if (!journal.started) BackupActions(store)
             }
+            "backup" -> BackupScreen(store)
+            "about" -> About(ui)
+            "licenses" -> Licenses()
             "clarify" -> {
                 heading("How would you like to track reading?")
                 Button({ ui.begin(ui.draft.copy(kind="target", unit="books", target=12.toBigDecimal())) }) { Text("Books completed") }

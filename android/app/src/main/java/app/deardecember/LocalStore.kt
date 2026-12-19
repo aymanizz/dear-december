@@ -3,6 +3,7 @@ package app.deardecember
 import android.app.Application
 import android.util.AtomicFile
 import androidx.compose.runtime.*
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
@@ -14,7 +15,7 @@ import java.time.LocalDate
 private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
 private fun JSONObject.strings(k: String) = optJSONArray(k)?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
 
-private fun Journal.encode() = JSONObject().put("version", 1).put("started", started)
+internal fun Journal.asJson() = JSONObject().put("version", 1).put("started", started)
     .put("name", name).put("theme", theme).put("pins", JSONArray(pins))
     .put("landscape", landscape).put("showLandscape", showLandscape)
     .put("letter", letter).put("sealed", sealed).put("planningReminder", planningReminder).put("openYear", openYear)
@@ -37,7 +38,7 @@ private fun Journal.encode() = JSONObject().put("version", 1).put("started", sta
             .put("unit", g.unit).put("sessions", g.sessions).put("entries", JSONArray(g.entries.map {
                 JSONObject().put("id", it.id).put("day", it.day.toString()).put("value", it.value.toPlainString()).put("note", it.note).put("step", it.step)
             }))
-    })).toString().toByteArray()
+    }))
 
 internal fun decode(data: JSONObject, legacyYear: Int = LocalDate.now().year): Journal {
     require(data.getInt("version") == 1)
@@ -72,6 +73,9 @@ internal fun decode(data: JSONObject, legacyYear: Int = LocalDate.now().year): J
 
 }
 
+// AtomicFile requires mutual exclusion between the reminder receiver and UI writes.
+internal val journalFileLock = Any()
+
 class LocalStore(app: Application) : AndroidViewModel(app) {
     private val file = AtomicFile(app.noBackupFilesDir.resolve("journal.json"))
     var data by mutableStateOf<Journal?>(null)
@@ -84,7 +88,7 @@ class LocalStore(app: Application) : AndroidViewModel(app) {
         error = ""
         try {
             data = withContext(Dispatchers.IO) {
-                if (!file.baseFile.exists()) Journal() else {
+                if (!file.baseFile.exists() && !java.io.File(file.baseFile.path + ".bak").exists()) Journal() else {
                     val raw = JSONObject(String(file.readFully()))
                     // Old Android journals have no seal date. Use the last file modification
                     // year as an estimate, then persist it before any later writes can shift it.
@@ -106,15 +110,20 @@ class LocalStore(app: Application) : AndroidViewModel(app) {
 
     private val writes = Mutex()
 
-    private suspend fun write(journal: Journal) = withContext(Dispatchers.IO) {
-        val bytes = journal.encode()
-        val stream = file.startWrite()
-        try {
-            stream.write(bytes)
-            file.finishWrite(stream)
-        } catch (e: Exception) {
-            file.failWrite(stream)
-            throw e
+    private suspend fun write(journal: Journal, verify: Boolean = false) = withContext(Dispatchers.IO) {
+        val bytes = journal.asJson().toString().toByteArray()
+        synchronized(journalFileLock) {
+            val stream = file.startWrite()
+            try {
+                stream.write(bytes)
+                if (verify) stream.fd.sync()
+                file.finishWrite(stream)
+            } catch (e: Exception) {
+                file.failWrite(stream)
+                throw e
+            }
+            // Some AtomicFile implementations log a failed rename without throwing.
+            if (verify && !file.readFully().contentEquals(bytes)) throw java.io.IOException("Journal write failed")
         }
     }
 
@@ -137,6 +146,37 @@ class LocalStore(app: Application) : AndroidViewModel(app) {
                     error = "Could not save preferences. Check storage and try again."
                 }
             }
+        }
+    }
+
+    // Invalidate navigation, editors and pending undo actions when the journal changes identity.
+    var generation by mutableIntStateOf(0)
+        private set
+
+    fun replaceAll(journal: Journal?) {
+        if (busy) return
+        busy = true
+        error = ""
+        preferenceRevision++
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val next = journal ?: Journal()
+            try {
+                writes.withLock {
+                    write(next, verify = true)
+                    data = next
+                    generation++
+                }
+                listOf("daily_banner", "debug_clock", "local_alerts").forEach {
+                    app.getSharedPreferences(it, 0).edit { clear() }
+                }
+                runCatching { app.getSystemService(android.app.NotificationManager::class.java)?.cancelAll() }
+                reconcile(next)
+                android.widget.Toast.makeText(app, if (journal == null) "Local data deleted" else
+                    "Journal restored. Check notification permissions for reminders.", android.widget.Toast.LENGTH_LONG).show()
+            } catch (e: java.io.IOException) {
+                error = "Could not replace your journal. Check storage and try again."
+            } finally { busy = false }
         }
     }
 
