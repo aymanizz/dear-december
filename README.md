@@ -26,7 +26,9 @@ A local-first goal journal for Android and iOS. Turn a New Year’s resolution i
 
 No account is required. Journal data stays on the device. Removing the app may erase your data. Letter sealing is an app feature, not encryption. Debug builds include a clock override in Preferences that can affect real journal entries. Use a simulator or test device for date experiments.
 
-Notifications are optional. Google Sheets export and Drive backup are [design proposals](docs/05-data.md) and are not connected.
+Notifications are optional. Open Preferences to export a manual JSON backup through the system file picker. Keep it private. Anyone with the file can read your journal, including sealed letters. Restore on first launch or from Preferences. Restore replaces local data after confirmation. Android files work on Android, and Apple files work on iPhone and iPad. The limit is 16 MiB.
+
+Preferences → About includes the app version, licenses, [privacy policy](https://aymanizz.github.io/dear-december/privacy/), [support](https://aymanizz.github.io/dear-december/support/) and local data deletion. Delete exported files separately. Automatic Google Drive backup and Google Sheets publishing remain [design proposals](docs/05-data.md).
 
 ## Build locally
 
@@ -34,7 +36,7 @@ Clone this repository and keep the sibling directories together. First builds re
 
 ### Android
 
-Use JDK 17, Android SDK Platform 34 and Build Tools 35.0.0. Set `ANDROID_HOME` or configure the SDK in Android Studio. Open the [android](android/README.md) directory, or connect an API 26+ device and run the following from the repository root.
+Use JDK 17, Android SDK Platform 36 and Build Tools 35.0.0. Set `ANDROID_HOME` or configure the SDK in Android Studio. Open the [android](android/README.md) directory, or connect an API 26+ device and run the following from the repository root.
 
 ```sh
 cd android
@@ -62,6 +64,8 @@ cd android
 ```
 
 ## Project guide
+
+[Release instructions](store/README.md) · [Store listings and review notes](store/listings.md)
 
 [Product brief](docs/01-product.md) · [Functional requirements](docs/02-functional.md) · [Design system](docs/03-design.md) · [Architecture](docs/04-architecture.md) · [Verification and remaining checks](docs/06-validation.md)
 

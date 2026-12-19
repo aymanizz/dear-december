@@ -1,6 +1,18 @@
 # Data ownership, export and recovery
 
-**Default state** — Only on this device. The app opens and saves offline. Both Google features start off. Local export is available without a Google account. The owner may use different accounts for each connection. This is a product and implementation contract. No Google connection is provisioned by this document.
+## Manual backup and restore in version 1.0
+
+The native journal remains private to the app and excluded from automatic system backup. The owner selects a destination using Android’s Storage Access Framework or Apple’s Files interface. Cloud destinations are managed by the selected provider. No Google account or network permission is needed by Dear December.
+
+The file is UTF-8 JSON with `format` equal to `dear-december`, integer `version` 1, `platform` equal to `android` or `ios`, and a `journal` object using that platform’s version 1 persistence model. The models differ in dates, identifiers and project structure. Android accepts Android files. iPhone and iPad accept iOS files. Never edit the platform tag to transfer data.
+
+Backups contain the full journal including notes, letters, memories, reminders and preferences. They exclude OS permission grants and the debug clock. Files are unencrypted. A sealed letter is readable outside the app. Save only to a trusted location and delete old exports separately.
+
+A file may be at most 16 MiB. Restore is available during onboarding or in Preferences. The app checks compatibility and journal structure, then displays goal and entry counts before replacing the journal. Confirming commits an atomic replacement and updates reminders. Canceling or rejecting a file leaves existing records intact. Export the current journal first if both histories matter. The app cannot merge them. Preferences → About → Delete All Data resets the local journal after confirmation.
+
+## Future integrations
+
+The following proposals are separate from the implemented JSON recovery feature. No Google connection is provisioned.
 
 ## F21 · Export a readable file
 
