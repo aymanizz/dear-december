@@ -107,3 +107,17 @@ For routine regression checks use unit tests, compiler diagnostics, package meta
 ## Seasonal update
 
 The shared JVM suite passed 19 tests, Android passed 16 local tests and the iOS simulator passed 12 hosted tests. Cases include daily selection recovery and rotation, December planning defaults, focus ordering after logging and undo, sealed-letter transitions, archive persistence and reminder eligibility. The SDK-free adapter run repeats Android cases. No screenshots were used. Delivery on a live 1 December and visual effects remain manual checks.
+
+## Version 1.0.0 release preparation · 19 December 2026
+
+| Check | Result |
+| --- | --- |
+| Kotlin Multiplatform | 19 JVM tests passed |
+| Android | 22 debug and 22 release tests passed. API 36 bundle built. Lint reported 0 errors, 19 warnings and one hint. |
+| Android signing | A temporary test key signed a local bundle. Jarsigner verified the signature. The bundle was then rebuilt unsigned. No production key is in the repository. |
+| Android Files | A separate API 30 emulator exported a sample journal with three goals and 259 entries, erased local data and restored from onboarding. All JSON fields matched after restart. The final Android build also recovered the earlier export after deletion and a cold restart, with identical fields. |
+| iOS | 15 hosted simulator tests and 15 host tests passed. Xcode 27.3 produced an unsigned ARM64 device archive with the app icon catalog, licenses and privacy manifest. |
+| iOS Files | UI automation on an isolated iPhone 17 Pro Max simulator exported through Files, selected the saved backup and confirmed restore. A second run deleted the sample data in About, restored from onboarding and confirmed the running goal remained accessible after restarting. |
+| Metadata | Both builds use app.deardecember, version 1.0.0 and build 1. The local package check passed. The Android release manifest contains no internet permission. |
+
+The [release guide](../store/README.md) covers physical devices, signing, store validation and remaining review work. The unsigned artifacts are local development outputs. No public install packages are attached to the repository.
