@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="500" viewBox="0 0 1024 500">
+  <title>Dear December · A year of small steps.</title>
+  <defs>
+    <linearGradient id="paper">
+      <stop offset="0" stop-color="#fbf7e8"/>
+      <stop offset=".43" stop-color="#fbf7e8" stop-opacity=".98"/>
+      <stop offset=".65" stop-color="#fbf7e8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="#fbf7e8"/>
+  <image x="207" y="0" width="905" height="500" preserveAspectRatio="xMidYMid slice" xlink:href="../shared/landscapes/05-mountain-journey-morning.svg"/>
+  <rect width="1024" height="500" fill="url(#paper)"/>
+  <image x="84" y="94" width="57" height="46" xlink:href="../shared/envelope.svg"/>
+  <g font-family="Georgia,serif" fill="#183e32">
+    <text x="155" y="128" font-size="29" font-style="italic" font-weight="bold">Dear December</text>
+    <text x="79" y="239" font-size="85" letter-spacing="-3">A year of</text>
+    <text x="79" y="327" font-size="83" letter-spacing="-3" font-style="italic" fill="#a3472b">small steps.</text>
+  </g>
+</svg>
