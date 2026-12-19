@@ -243,3 +243,105 @@ extension Calendar {
 extension Decimal {
     var canonical:String { NSDecimalNumber(decimal:self).stringValue }
 }
+
+/// The envelope identifies the native schema before any journal is replaced.
+struct JournalBackup: Codable {
+    let format: String
+    let version: Int
+    let platform: String
+    let journal: Journal
+    static let limit = 16 * 1024 * 1024
+
+    enum Failure: LocalizedError {
+        case tooLarge, incompatible, invalid
+        var errorDescription: String? {
+            switch self {
+            case .tooLarge: return "Backups can be up to 16 MiB."
+            case .incompatible: return "Choose a version 1 Dear December backup from an iPhone or iPad."
+            case .invalid: return "The journal contains missing or invalid information."
+            }
+        }
+    }
+
+    static func export(_ journal: Journal) throws -> Data {
+        try validate(journal)
+        let file = Self(format: "dear-december", version: 1, platform: "ios", journal: journal)
+        let data = try JSONEncoder().encode(file)
+        guard data.count <= limit else { throw Failure.tooLarge }
+        return data
+    }
+
+    static func read(_ url: URL) throws -> Journal {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        var data = Data()
+        while let chunk = try file.read(upToCount: 65536), !chunk.isEmpty {
+            guard chunk.count <= limit - data.count else { throw Failure.tooLarge }
+            data.append(chunk)
+        }
+        return try decode(data)
+    }
+
+    static func decode(_ data: Data) throws -> Journal {
+        guard data.count <= limit else { throw Failure.tooLarge }
+        guard let file = try? JSONDecoder().decode(Self.self, from: data),
+              file.format == "dear-december", file.version == 1, file.platform == "ios"
+        else { throw Failure.incompatible }
+        try validate(file.journal)
+        return file.journal
+    }
+
+    private static func validate(_ journal: Journal) throws {
+        func check(_ condition: Bool) throws {
+            if !condition { throw Failure.invalid }
+        }
+        func valid(_ date: Date) -> Bool {
+            date >= Date.distantPast && date <= Date.distantFuture
+        }
+        try check(journal.version == 1 && journal.started)
+        let ids = Set(journal.goals.map(\.id))
+        try check(ids.count == journal.goals.count)
+        let pins = journal.pins ?? []
+        try check(Set(pins).count == pins.count && Set(pins).isSubset(of: ids))
+        let targets = Set(journal.goals.filter { $0.kind == .target }.map(\.id))
+        var entries = Set<UUID>()
+        for g in journal.goals {
+            try check(!g.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            try check((0...99).contains(g.sessions))
+            try check([g.startDate,g.deadline,g.reminder,g.resume,g.rateUntil].compactMap { $0 }.allSatisfy(valid))
+            for link in [g.parent,g.source].compactMap({ $0 }) {
+                try check(link != g.id && targets.contains(link))
+            }
+            if g.kind == .linked { try check(g.source != nil) }
+            if g.kind.numeric || g.kind == .weekly || g.kind == .monthly {
+                guard let target = g.target else { throw Failure.invalid }
+                try check(target > 0 || (target == 0 && g.kind == .limit))
+            }
+            let steps = g.steps ?? []
+            try check(Set(steps.map(\.id)).count == steps.count)
+            if g.kind == .project { try check(!steps.isEmpty) }
+            for entry in g.entries {
+                try check(entries.insert(entry.id).inserted && entry.amount > 0)
+                guard entry.day.utf8.count == 10, let date = entry.date,
+                      Activity.key(date) == entry.day else { throw Failure.invalid }
+            }
+        }
+        for (key, tile) in journal.board ?? [:] {
+            try check((0..<9).contains(Int(key) ?? -1))
+            if let goal = tile.goal { try check(ids.contains(goal)) }
+        }
+        if let date = journal.sealed {
+            try check(valid(date) && journal.letter != nil)
+        }
+        if let year = journal.sealedYear {
+            try check(journal.sealed != nil && (1...9999).contains(year))
+        }
+        let archive = journal.archive ?? []
+        try check(Set(archive.map(\.id)).count == archive.count)
+        try check(archive.allSatisfy { valid($0.opened) && (1...9999).contains($0.year) })
+        let memories = journal.memories ?? []
+        try check(Set(memories.map(\.id)).count == memories.count && memories.allSatisfy { valid($0.created) })
+    }
+}

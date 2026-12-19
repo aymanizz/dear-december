@@ -202,3 +202,54 @@ extension BridgeTests {
         XCTAssertEqual(next.map(Activity.key),"2028-12-01")
     }
 }
+
+final class BackupTests: XCTestCase {
+    private func example() -> Journal {
+        var goal = Goal(title: "Running", art: "shoe", target: 100, unit: "miles")
+        goal.entries = [Activity(day: "2026-03-02", amount: 3.5, note: "By the river")]
+        var j = Journal(started: true, letter: "For December", goals: [goal], pins: [goal.id])
+        j.seal(on: Date.now)
+        j.board = ["2": Square(goal: goal.id)]
+        j.memories = [Memory(title: "Training", text: "First race")]
+        j.theme = "Dark"
+        return j
+    }
+
+    func testRoundTripIncludesSealedLetterAndPreferences() throws {
+        let original = example()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("copy.json")
+        try JournalBackup.export(original).write(to: url)
+        let copy = try JournalBackup.read(url)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        XCTAssertEqual(try encoder.encode(original), try encoder.encode(copy))
+    }
+
+    func testRejectsUnsupportedAndOversizeBackups() throws {
+        let data = try JournalBackup.export(example())
+        let original = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        for (key, value) in ["platform": "android", "format": "other", "version": 2] as [String: Any] {
+            var modified = original
+            modified[key] = value
+            let invalid = try JSONSerialization.data(withJSONObject: modified)
+            XCTAssertThrowsError(try JournalBackup.decode(invalid))
+        }
+        XCTAssertThrowsError(try JournalBackup.decode(Data(data.dropLast())))
+        XCTAssertThrowsError(try JournalBackup.decode(Data(count: JournalBackup.limit + 1)))
+    }
+
+    func testRejectsInvalidReferencesAndActivity() throws {
+        var bad = example()
+        bad.goals.append(bad.goals[0])
+        XCTAssertThrowsError(try JournalBackup.export(bad))
+        bad = example()
+        bad.goals[0].entries[0].day = "2026-02-30"
+        XCTAssertThrowsError(try JournalBackup.export(bad))
+        bad = example()
+        bad.pins = [UUID()]
+        XCTAssertThrowsError(try JournalBackup.export(bad))
+    }
+}

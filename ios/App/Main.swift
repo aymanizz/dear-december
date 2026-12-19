@@ -44,7 +44,12 @@ struct Home: View {
     @Environment(\.scenePhase) var phase
     var body: some View {
         Group {
-            if !model.ready { Button("Retry opening local journal") { model.load() } }
+            if !model.ready {
+                VStack {
+                    Button("Retry Opening Local Journal") { model.load() }
+                    RestoreButton()
+                }
+            }
             else if model.welcome { Start() }
             else {
                 TabView(selection:$model.tab) {
@@ -56,6 +61,7 @@ struct Home: View {
                 }
             }
         }
+        .id(model.journalIdentity)
         .safeAreaInset(edge:.top) {
             if model.undo != nil {
                 HStack { Text("Entry removed"); Spacer(); Button("Undo"){model.restore()}; Button("Dismiss"){model.undo=nil} }.padding().background(.bar)
@@ -144,6 +150,7 @@ struct Start:View {
                 Button(m.journal.started ? "Back to Today" : "Explore First") {
                     if m.change({$0.started=true}) { m.welcome=false;m.tab=0 }
                 }
+                if !m.journal.started { RestoreButton() }
                 Text("Saved on this device").font(.footnote).foregroundStyle(.secondary)
             }
         }.background(Color.canvas).scrollDismissesKeyboard(.interactively)

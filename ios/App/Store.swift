@@ -18,6 +18,26 @@ struct Logged:Identifiable {
     let repository = Repository(file:.applicationSupportDirectory.appending(path:"Journal/local.json"))
     #endif
     @Published var journal = Journal()
+    @Published var journalIdentity = UUID()
+
+    /// Use the same protected atomic write for both restore and erasure.
+    func replaceJournal(with replacement: Journal?) {
+        guard change({ $0 = replacement ?? Journal() }) else { return }
+        undo = nil
+        route = nil
+        tab = 0
+        ready = true
+        welcome = !journal.started
+        journalIdentity = UUID()
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "dailyBannerSelection")
+        defaults.removeObject(forKey: "debugClockOffset")
+        refreshClock()
+        #if os(iOS)
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        #endif
+        reconcile(prompt: journal.planningReminder == true || goals.contains { $0.reminder != nil })
+    }
     @Published var ready = false
     @Published var welcome = false
     @Published var route:Route?

@@ -20,6 +20,7 @@
 		D5BFBC0D8B639D047783E995 /* DayBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE5E54EAD97101D72CD4AAC /* DayBanner.swift */; };
 		D68E684CBC678374933AE890 /* Plans.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B86712CE6FB64EC160A1C3 /* Plans.swift */; };
 		EB934EB44BB8EE221DA6A3AE /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 35E492187C7627E06365AA63 /* Images.xcassets */; };
+		FAA4241E4AAE2CC9DDE46247 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B325747A6E3517FB9A662C /* Backup.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -37,6 +38,7 @@
 		237947F0986D29397B164013 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		2AF40335E76B13D6A509BED7 /* material-symbols.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "material-symbols.txt"; sourceTree = "<group>"; };
 		35E492187C7627E06365AA63 /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = "<group>"; };
+		36B325747A6E3517FB9A662C /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		47A8F39006872470D768109A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		57C6CEE7FF0E57EDD0A199A4 /* BridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeTests.swift; sourceTree = "<group>"; };
 		91B86712CE6FB64EC160A1C3 /* Plans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plans.swift; sourceTree = "<group>"; };
@@ -54,6 +56,7 @@
 		3E26FB3675C8CE0C5C9E005F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				36B325747A6E3517FB9A662C /* Backup.swift */,
 				0CE5E54EAD97101D72CD4AAC /* DayBanner.swift */,
 				DE466E229E8F1A337404A520 /* Entry.swift */,
 				AEC0EDE0716AFBD20186664E /* Journal.swift */,
@@ -226,6 +229,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FAA4241E4AAE2CC9DDE46247 /* Backup.swift in Sources */,
 				D5BFBC0D8B639D047783E995 /* DayBanner.swift in Sources */,
 				B70EC00875D36C7C51D552CE /* Entry.swift in Sources */,
 				840550A6AC032BAE7B8556C7 /* Journal.swift in Sources */,

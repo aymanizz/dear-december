@@ -19,6 +19,10 @@ struct SettingsPanel:View {
             } footer: {
                 Text("On December 1 at 9 AM, remind me if I haven’t planned a goal for next year.")
             }
+            Section {
+                NavigationLink("Backup & Restore") { BackupPanel() }
+                NavigationLink("About") { AboutPanel() }
+            }
             DebugClockPanel(store:m)
             Button("Replay Onboarding"){m.route=nil;m.welcome=true}
             if m.permissionDenied { Text("Notifications are off. Allow them in system settings to receive reminders.") }
